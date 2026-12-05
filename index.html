@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megabase Maker</title>
+<meta name="description" content="Generate Minecraft mega bases in five styles, walk through every district in 3D and export Litematica schematics. Shapes and pixel art too.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 6 54 17 32 28 10 17z" fill="#6cbd42"/>
+      <path d="M10 17 32 28v24L10 41z" fill="#8a6240"/>
+      <path d="M32 28 54 17v24L32 52z" fill="#6a4a2f"/>
+      <path d="M10 17 32 28v4L27 29.5v4L22 31v-4l-6-3v3l-3-1.5v-3L10 21z" fill="#58a332"/>
+      <path d="M32 28 54 17v4l-3 1.5v3L48 27v-3l-5 2.5v4l-3 1.5v-4L32 32z" fill="#3f8424"/>
+      <path d="M32 6 54 17" stroke="#9be06a" stroke-width="1.5"/>
+      <path d="M15 33h2v2h-2zM20 38h2v2h-2zM26 44h2v2h-2zM14 40h2v2h-2z" fill="#a87b55"/>
+      <path d="M38 40h2v2h-2zM46 36h2v2h-2zM42 45h2v2h-2zM50 41h2v2h-2z" fill="#56391f"/>
+    </svg>
+    <div>
+      <h1>Megabase Maker</h1>
+      <p class="sub">Mega bases with a hardcore player's eye: a great storage hall at the heart, districts around it, walls, towers and farms. Look through every level in 3D, then take it into Minecraft as a Litematica schematic.</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="What to make">
+    <button type="button" role="tab" id="tab-base" data-tab="base" aria-controls="pane-base" aria-selected="true">Mega base</button>
+    <button type="button" role="tab" id="tab-shape" data-tab="shape" aria-controls="pane-shape" aria-selected="false" tabindex="-1">Shapes</button>
+    <button type="button" role="tab" id="tab-art" data-tab="art" aria-controls="pane-art" aria-selected="false" tabindex="-1">Pixel art</button>
+    <button type="button" role="tab" id="tab-open" data-tab="open" aria-controls="pane-open" aria-selected="false" tabindex="-1">Open a file</button>
+  </nav>
+</header>
+<svg class="drip" aria-hidden="true" width="100%" height="12"><defs><pattern id="dripP" width="96" height="12" patternUnits="userSpaceOnUse"><path d="M0 0h96v4H90v6H84V4H66v8H60V4H42v4H36V4H18v8H12V4H6v4H0z"/></pattern></defs><rect width="100%" height="12" fill="url(#dripP)"/></svg>
+
+<main class="work">
+  <section class="stage" aria-label="3D preview">
+    <div class="screen" id="screen">
+      <div class="view" id="view"></div>
+      <div class="busy on" id="busy" role="status"><span id="busyText">Loading the builder…</span><i id="busyBar"></i></div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="vstat" id="vstat"></div>
+      <div class="hint"><span class="mouse">Drag to turn · right-drag to pan · scroll to zoom</span><span class="touch">One finger turns · pinch to zoom</span></div>
+    </div>
+    <div class="vbar">
+      <div class="seg" id="views" aria-label="Camera">
+        <button type="button" data-view="iso">Angle</button><button type="button" data-view="top">Top</button><button type="button" data-view="front">Side</button>
+      </div>
+      <div class="seg" id="stops" aria-label="Look inside"></div>
+      <label class="slice" for="cut"><span>Cut at</span><input type="range" id="cut" min="0" max="10" value="10"><output id="cutv" for="cut"></output></label>
+      <button type="button" class="btn alt small" id="shot">Save picture</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="pane" id="pane-base" role="tabpanel" aria-labelledby="tab-base">
+      <div class="field">
+        <span class="lab" id="conceptLab">Start from a concept</span>
+        <div class="concepts" id="concepts" role="radiogroup" aria-labelledby="conceptLab"></div>
+        <p class="blurb" id="conceptBlurb"></p>
+      </div>
+      <div class="field">
+        <span class="lab" id="styleLab">Style <output id="styleName"></output></span>
+        <div class="cards5" id="styles" role="radiogroup" aria-labelledby="styleLab"></div>
+        <p class="blurb" id="styleBlurb"></p>
+      </div>
+      <div class="field">
+        <span class="lab" id="settingLab">Where it stands <output id="settingName"></output></span>
+        <div class="cards5" id="settings" role="radiogroup" aria-labelledby="settingLab"></div>
+        <p class="blurb" id="settingBlurb"></p>
+      </div>
+      <div class="field">
+        <span class="lab" id="sizeLab">Size</span>
+        <div class="seg sizes" id="size" role="radiogroup" aria-labelledby="sizeLab"></div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label class="lab" for="seed">Seed</label>
+          <div class="inline"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button type="button" class="btn alt" id="reseed">Shuffle</button></div>
+        </div>
+        <div class="field">
+          <label class="lab" for="bname">Name</label>
+          <input type="text" id="bname" maxlength="40" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <span class="lab">Rooms and extras</span>
+        <div class="chips" id="features"></div>
+        <p class="hint2">Every base is built around its storage hall: walls of labelled double chests with a service corridor behind each one and a sorter room underneath, ready for your auto-sorter. Everything is lit so mobs can't spawn.</p>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-shape" role="tabpanel" aria-labelledby="tab-shape" hidden>
+      <div class="field">
+        <span class="lab" id="shapeLab">Shape</span>
+        <div class="seg" id="shapeList" role="radiogroup" aria-labelledby="shapeLab"></div>
+      </div>
+      <div class="field">
+        <label class="lab" for="radius">Radius <output id="radiusv" for="radius"></output></label>
+        <input type="range" id="radius" min="2" max="64">
+      </div>
+      <div class="field" id="heightRow">
+        <label class="lab" for="height"><span id="heightLab">Height</span> <output id="heightv" for="height"></output></label>
+        <input type="range" id="height" min="2" max="160">
+      </div>
+      <label class="chk wide" id="hollowRow"><input type="checkbox" id="hollow"><span>Hollow inside</span></label>
+      <div class="field" id="thickRow">
+        <label class="lab" for="thick">Wall thickness <output id="thickv" for="thick"></output></label>
+        <input type="range" id="thick" min="1" max="8">
+      </div>
+      <div class="field">
+        <label class="lab" for="block">Block</label>
+        <input type="text" id="block" list="blockList" autocomplete="off" spellcheck="false">
+        <datalist id="blockList">
+          <option value="stone_bricks"></option><option value="cobblestone"></option><option value="deepslate_tiles"></option><option value="polished_blackstone_bricks"></option>
+          <option value="smooth_stone"></option><option value="quartz_block"></option><option value="sandstone"></option><option value="red_sandstone"></option>
+          <option value="bricks"></option><option value="mud_bricks"></option><option value="oak_planks"></option><option value="spruce_planks"></option>
+          <option value="dark_oak_planks"></option><option value="prismarine"></option><option value="glass"></option><option value="white_concrete"></option>
+          <option value="black_concrete"></option><option value="packed_ice"></option><option value="obsidian"></option><option value="copper_block"></option>
+          <option value="gold_block"></option><option value="amethyst_block"></option><option value="purpur_block"></option><option value="end_stone_bricks"></option>
+          <option value="nether_bricks"></option><option value="terracotta"></option><option value="moss_block"></option><option value="sea_lantern"></option>
+        </datalist>
+        <p class="hint2">Any block ID works, such as stone_bricks, white_concrete or glass. A radius of 12 makes a sphere 25 blocks across.</p>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-art" role="tabpanel" aria-labelledby="tab-art" hidden>
+      <label class="drop" id="artDrop" for="artFile">
+        <canvas id="artThumb" width="240" height="150" aria-hidden="true"></canvas>
+        <span id="artCap">Sample picture. Drop your own to replace it.</span>
+        <span class="btn alt small">Choose a picture</span>
+        <input type="file" id="artFile" accept="image/*" class="vh">
+      </label>
+      <button type="button" class="link" id="artSample">Use the sample picture again</button>
+      <div class="field">
+        <label class="lab" for="artWidth">Width in blocks <output id="artWidthv" for="artWidth"></output></label>
+        <input type="range" id="artWidth" min="16" max="256" step="4">
+      </div>
+      <div class="field">
+        <span class="lab">Blocks to use</span>
+        <div class="chips" id="palettes">
+          <label class="chk"><input type="checkbox" value="wool"><span>Wool</span></label>
+          <label class="chk"><input type="checkbox" value="concrete"><span>Concrete</span></label>
+          <label class="chk"><input type="checkbox" value="terracotta"><span>Terracotta</span></label>
+          <label class="chk"><input type="checkbox" value="natural"><span>Stone, wood and more</span></label>
+        </div>
+      </div>
+      <label class="chk wide"><input type="checkbox" id="dither"><span>Blend colours with dithering</span></label>
+      <div class="field">
+        <span class="lab" id="orientLab">Build it</span>
+        <div class="seg" id="orient" role="radiogroup" aria-labelledby="orientLab">
+          <button type="button" role="radio" data-orient="wall">Standing up</button>
+          <button type="button" role="radio" data-orient="floor">Flat (map art)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-open" role="tabpanel" aria-labelledby="tab-open" hidden>
+      <label class="drop tall" id="openDrop" for="openFile">
+        <strong>Drop a schematic here</strong>
+        <span>.litematic, .schem or structure .nbt</span>
+        <span class="btn alt small">Choose a file</span>
+        <input type="file" id="openFile" accept=".litematic,.schem,.schematic,.nbt" class="vh">
+      </label>
+      <p class="ok" id="openName" hidden></p>
+      <p class="err" id="openErr" role="alert" hidden></p>
+      <p class="hint2">Look inside any schematic, count its materials, or convert it: open a .schem and save it as .litematic, or the other way round. Files are read in your browser and never uploaded.</p>
+    </div>
+
+    <div class="export">
+      <h2>Take it into Minecraft</h2>
+      <p class="now">Ready to save: <strong id="exportName">your build</strong></p>
+      <div class="field">
+        <label class="lab" for="target">Minecraft version (Java)</label>
+        <select id="target"><option value="modern">1.20 to 1.21 and newer</option><option value="legacy">1.18 to 1.19</option></select>
+      </div>
+      <label class="chk wide" id="groundRow"><input type="checkbox" id="ground"><span>Include natural ground (grass, dirt, rock and trees)</span></label>
+      <div class="dl">
+        <button type="button" class="btn" id="getLite">Download .litematic</button>
+        <button type="button" class="btn alt" id="getSchem">.schem</button>
+      </div>
+      <p class="hint2" id="exportNote">You get a .zip with the schematic, its materials list and paste steps. Unzip it before you copy the file into Minecraft.</p>
+    </div>
+  </aside>
+</main>
+
+<section class="info" aria-label="Details">
+  <div class="col">
+    <h2 id="guideTitle">Districts</h2>
+    <p class="msum" id="guideSum"></p>
+    <div class="guide" id="guide"></div>
+  </div>
+  <div class="col">
+    <h2>Materials</h2>
+    <div class="mtools">
+      <input type="search" id="matSearch" placeholder="Find a block" aria-label="Find a block">
+      <button type="button" class="btn alt small" id="matCopy">Copy</button>
+      <button type="button" class="btn alt small" id="matSave">Save list</button>
+    </div>
+    <p class="msum" id="matSum"></p>
+    <div class="mat"><table><thead><tr><th>Block</th><th class="num">Count</th><th class="num">Stacks</th></tr></thead><tbody id="matBody"></tbody></table></div>
+  </div>
+  <div class="col">
+    <h2>Getting it into your world</h2>
+    <ol class="steps">
+      <li>Install <a href="https://modrinth.com/mod/litematica">Litematica</a> and <a href="https://modrinth.com/mod/malilib">MaLiLib</a> for your Minecraft version.</li>
+      <li>Put the .litematic file in the <code>schematics</code> folder inside <code>.minecraft</code> (unzip it first if it came in a .zip). Make the folder if it isn't there.</li>
+      <li>In game press <kbd>M</kbd>, open Load Schematics, pick the file and load it.</li>
+      <li>Move the hologram into place. For a mega base, the notes below say which layer is your ground level.</li>
+      <li>In survival, build along the hologram using Litematica's material list. In creative, paste it in one go: the paste replace behaviour All also clears the space and shapes the ground, while With non-air keeps what is already there.</li>
+    </ol>
+    <p class="hint2">Using WorldEdit instead? Save the .schem, put it in <code>config/worldedit/schematics</code>, stand where the bottom north-west corner should go, then run <code>//schem load name</code> and <code>//paste</code>.</p>
+    <div id="notesWrap">
+      <h3>Notes for this build</h3>
+      <ul id="notes"></ul>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p><strong>Megabase Maker</strong> builds everything in your browser. Nothing you make or open is uploaded.</p>
+  <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Litematica is a mod by masa. The block textures in the preview are drawn by this page.</p>
+</footer>
+<div class="dock" id="dock"><span class="dtext"><b id="dockName"></b> <span id="dockSize"></span></span><button type="button" class="btn small" id="dockGet">Download</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/util.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/grid.js"></script>
+<script src="js/formats.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/megabase.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
