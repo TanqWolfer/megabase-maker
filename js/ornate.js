@@ -81,7 +81,7 @@ function ornSerpent(K, x0, y0, z0, o) {
   const body = o.body || 'accent', belly = o.belly || 'trim', crest = o.crest || 'frame', N = Math.max(40, Math.round(H * 2));
   const pts = [];
   for (let i = 0; i <= N; i++) {
-    const t = i / N, th = a0 + t * turns * Math.PI * 2, rad = R * (1 - 0.8 * t);
+    const t = i / N, th = a0 + t * turns * Math.PI * 2, rad = o.Rfn ? o.Rfn(t, y0 + H * Math.pow(t, 1.1)) : R * (1 - 0.8 * t);
     let x = x0 + Math.cos(th) * rad, z = z0 + Math.sin(th) * rad;
     const y = y0 + H * Math.pow(t, 1.1);
     // the neck leans out towards where it looks
@@ -89,7 +89,7 @@ function ornSerpent(K, x0, y0, z0, o) {
     x += Math.cos(look) * lean * R * 0.9; z += Math.sin(look) * lean * R * 0.9;
     pts.push([x, y, z, rb * (0.35 + 0.65 * Math.sin(Math.PI * (0.12 + 0.78 * t)))]);
   }
-  const scale = (x, y, z) => ((x * 3 + y * 5 + z * 7) % 5 === 0 ? K.m(belly) : K.m(body));
+  const scale = (x, y, z) => (o.ifAir && !K.air(x, y, z) ? null : (x * 3 + y * 5 + z * 7) % 5 === 0 ? K.m(belly) : K.m(body));
   for (let i = 1; i < pts.length; i++) K.tube(pts[i - 1], pts[i], pts[i - 1][3], null, { r1: pts[i][3], caps: true, wallFn: scale });
   // crest along the back
   for (let i = 3; i < pts.length - 4; i += 3) {
@@ -412,4 +412,156 @@ function ornReef(K, G, n) {
     }
   }
   if (K.natural) for (let i = 0; i < g.data.length; i++) if (g.data[i] !== before[i]) K.natural[i] = g.data[i];
+}
+
+/* ---------- carved stone head ----------
+ * a colossal head on a plinth looking towards `face` (north/south/east/west): brow ridge, deep eye sockets (glowing
+ * at the back if o.glow), a long nose, a mouth slot, ears, and a crown (o.crown 'band' | 'hat' | 'horns' | 'none') */
+function ornHead(K, x, y, z, o) {
+  o = o || {};
+  const R = o.R || 6, face = o.face || 'south', d = DIRS[face], fx = d[0], fz = d[2], rx = -fz, rz = fx;
+  const mat = o.mat || 'wall', acc = o.acc || 'trim', hy = Math.round(R * 1.35), ry = R * 1.35, rw = R * 0.95;
+  const plinth = o.plinth === undefined ? Math.round(R * 0.8) : o.plinth;
+  // plinth with a cornice
+  for (let k = 0; k < plinth; k++) for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) K.set(x + a, y + k, z + b, k === plinth - 1 ? K.m(acc) : K.m(o.plinthM || 'found'));
+  const cy = y + plinth + hy;
+  const E = Math.ceil(R * 1.6) + 2;
+  for (let dy = -hy - 1; dy <= hy + 4; dy++) for (let a = -E; a <= E; a++) for (let b = -E; b <= E; b++) {
+    // local: u across the face (right), v up, w forward
+    const u = a * rx + b * rz, w = a * fx + b * fz, v = dy;
+    const q = (u / (R + 0.45)) ** 2 + (v / (ry + 0.45)) ** 2 + (w / (rw + 0.45)) ** 2;
+    let m = null;
+    const vn = v / ry;
+    if (q <= 1) {
+      m = K.m(mat);
+      // eye sockets
+      if (vn > 0.08 && vn < 0.32 && Math.abs(Math.abs(u) - R * 0.38) < R * 0.2 && w > rw * 0.55) m = w > rw * 0.75 ? 'air' : (o.glow ? K.b(o.glow) : K.m(acc));
+      // mouth
+      if (vn > -0.62 && vn < -0.52 && Math.abs(u) < R * 0.32 && w > rw * 0.7) m = 'air';
+    }
+    // brow ridge
+    if (!m && vn > 0.3 && vn < 0.44 && Math.abs(u) < R * 0.75 && w > 0 && w <= rw + 1.1 && q <= 1.18) m = K.m(acc);
+    // nose: a wedge down the middle of the face
+    if (!m && vn > -0.4 && vn < 0.3 && Math.abs(u) <= Math.max(1, R * 0.12) && w > 0 && w <= rw + 0.6 + (0.3 - vn) * R * 0.5 && q <= 1.45) m = K.m(mat);
+    // ears
+    if (!m && Math.abs(vn) < 0.25 && Math.abs(u) > R && Math.abs(u) <= R + 1.4 && Math.abs(w) < R * 0.25) m = K.m(mat);
+    // chin and neck down to the plinth
+    if (!m && v < -ry * 0.75 && v >= -hy - 1 && Math.abs(u) < R * 0.7 && Math.abs(w) < rw * 0.75) m = K.m(mat);
+    // crown
+    if (!m && o.crown && o.crown !== 'none') {
+      if (o.crown === 'band' && vn > 0.6 && vn < 0.95 && q > 0.9 && q <= 1.25) m = K.m(acc);
+      if (o.crown === 'hat' && v > ry * 0.7 && v <= ry + 3 && u * u + w * w <= (R * 0.85) ** 2) m = K.m(o.hatM || 'roof');
+      if (o.crown === 'horns') for (const sgn of [-1, 1]) { const hu = u - sgn * R * 0.8, hv = v - ry * 0.55; if (hv > 0 && hv < R * 1.2 && Math.abs(w) < 1.2 && Math.abs(hu - sgn * hv * 0.5) < Math.max(0.8, 1.6 - hv / R)) m = K.m(acc); }
+    }
+    if (m) K.set(x + a, cy + dy, z + b, m);
+  }
+  return { top: cy + hy + 4, box: [x - E, y, z - E, x + E, cy + hy + 4, z + E] };
+}
+
+/* ---------- crystal cluster: tilted prisms with a glowing core ---------- */
+function ornCrystal(K, x, y, z, o) {
+  o = o || {};
+  const r = K.rng, n = o.n || r.int(3, 7), H = o.H || 14, shell = o.shell || 'purple_stained_glass', core = o.core || 'amethyst_block', glow = o.glow || 'sea_lantern';
+  let top = y;
+  for (let i = 0; i < n; i++) {
+    const main = i === 0, h = main ? H : Math.round(H * (0.35 + 0.45 * r.next())), a = r.next() * Math.PI * 2, tilt = main ? 0.15 : 0.35 + 0.4 * r.next();
+    const bx = x + (main ? 0 : Math.round(Math.cos(a) * (2 + r.int(0, 2)))), bz = z + (main ? 0 : Math.round(Math.sin(a) * (2 + r.int(0, 2))));
+    const tx = bx + Math.cos(a) * h * tilt, tz = bz + Math.sin(a) * h * tilt, rb = Math.max(1, (main ? 0.26 : 0.2) * h);
+    K.tube([bx, y, bz], [tx, y + h, tz], rb, null, { r1: 0.3, caps: true, wallFn: (xx, yy, zz, t) => {
+      const px = bx + (tx - bx) * t, pz = bz + (tz - bz) * t, dd = Math.hypot(xx - px, zz - pz), rr = rb + (0.3 - rb) * t;
+      return dd < rr - 1.2 ? (t < 0.75 && (yy % 4 === 0) ? K.b(glow) : K.b(core)) : K.b(shell);
+    } });
+    top = Math.max(top, y + h + 1);
+  }
+  return { top, box: [x - 6, y, z - 6, x + 6, top, z + 6] };
+}
+
+/* ---------- tiered fountain ---------- */
+function ornFountain(K, x, y, z, R, o) {
+  o = o || {};
+  const P = K.P;
+  for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) {
+    const d = Math.hypot(dx, dz);
+    if (d > R + 0.45) continue;
+    if (d > R - 0.55) { K.set(x + dx, y, z + dz, K.m('trim')); K.set(x + dx, y + 1, z + dz, slabSt(ornSlab(P), 'bottom')); }
+    else { K.set(x + dx, y - 1, z + dz, K.m('trim')); K.set(x + dx, y, z + dz, 'water'); K.set(x + dx, y + 1, z + dz, 'air'); }
+  }
+  const tiers = R >= 6 ? 3 : 2;
+  let yy = y, rr = Math.max(2, Math.round(R * 0.45));
+  for (let i = 0; i < tiers; i++) {
+    const h = 3;
+    K.box(x, yy, z, x, yy + h, z, K.m('frame'));
+    yy += h + 1;
+    for (let dz = -rr; dz <= rr; dz++) for (let dx = -rr; dx <= rr; dx++) { const d = Math.hypot(dx, dz); if (d > rr + 0.45) continue; K.set(x + dx, yy, z + dz, d > rr - 0.55 ? K.m('trim') : 'water'); if (d <= rr - 0.55) K.set(x + dx, yy - 1, z + dz, K.m('trim')); }
+    rr = Math.max(1, rr - 1);
+  }
+  K.set(x, yy + 1, z, K.b(baseName(P.light)));
+  K.set(x, yy + 2, z, 'water');
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + Math.PI / 4; K.set(Math.round(x + Math.cos(a) * (R - 1.5)), y - 1, Math.round(z + Math.sin(a) * (R - 1.5)), K.b(baseName(P.light))); }
+  K.lit(x - R - 2, z - R - 2, x + R + 2, z + R + 2);
+  return yy + 2;
+}
+
+/* ---------- monumental arch ----------
+ * a gate arch facing along `face`: two piers with pilasters, a round arch, a frieze, a cornice and a keystone */
+function ornArch(K, x, y, z, o) {
+  o = o || {};
+  const P = K.P, W = o.W || 7, H = o.H || 10, pw = o.pier || 3, D = o.D || 2, face = o.face || 'south', d = DIRS[face];
+  const axisX = d[2] !== 0; // the arch spans along x when it faces north or south
+  const half = Math.floor(W / 2), top = H + half + 4, stN = ornStairs(P);
+  for (let v = 0; v <= top; v++) for (let u = -half - pw; u <= half + pw; u++) for (let w = -D; w <= D; w++) {
+    const xx = axisX ? x + u : x + w, zz = axisX ? z + w : z + u;
+    const inOpen = Math.abs(u) <= half && (v < H || Math.hypot(u, v - H) < half + 0.5);
+    if (inOpen && v > 0) { K.set(xx, y + v, zz, 'air'); continue; }
+    let m;
+    if (v === 0) m = K.m('trim');
+    else if (v === top) m = K.m('trim');
+    else if (v === top - 1) m = Math.abs(w) === D ? stairsSt(stN, face === 'south' || face === 'north' ? (w > 0 ? 'north' : 'south') : (w > 0 ? 'west' : 'east'), 'top') : K.m('trim');
+    else if (v >= top - 3) m = K.m(P.accent ? 'accent' : 'trim');
+    else if (Math.abs(u) <= half + 1 && Math.hypot(u, v - H) < half + 1.5 && v >= H) m = K.m('trim');
+    else if ((Math.abs(u) === half + pw || Math.abs(u) === half + 1) && Math.abs(w) === D) m = K.m('frame');
+    else m = K.m('wall');
+    K.set(xx, y + v, zz, m);
+  }
+  // keystone and lanterns
+  const kx = axisX ? x : x + d[0] * (D + 1), kz = axisX ? z + d[2] * (D + 1) : z;
+  K.set(kx, y + H + half + 1, kz, K.m(P.accent ? 'accent' : 'frame'));
+  for (const s of [-1, 1]) { const lx = axisX ? x + s * (half + 2) : x + d[0] * (D + 1), lz = axisX ? z + d[2] * (D + 1) : z + s * (half + 2); K.set(lx, y + Math.round(H * 0.6), lz, lanternSt(P.lantern, false)); }
+  for (const s of [-1, 1]) { const px = axisX ? x + s * (half + 1 + (pw >> 1)) : x, pz = axisX ? z : z + s * (half + 1 + (pw >> 1)); K.set(px, y + top + 1, pz, K.m('frame')); K.set(px, y + top + 2, pz, lanternSt(P.lantern, false)); }
+  K.lit(x - half - pw - 2, z - half - pw - 2, x + half + pw + 2, z + half + pw + 2);
+  return { top: y + top + 2 };
+}
+
+/* ---------- a brazier on a short pillar ---------- */
+function ornBrazier(K, x, y, z, o) {
+  o = o || {};
+  const h = o.h || 3;
+  K.box(x, y, z, x, y + h - 1, z, K.m(o.mat || 'frame'));
+  K.set(x, y + h, z, S(o.soul ? 'soul_campfire' : 'campfire', { facing: 'north', lit: 'true', signal_fire: 'false', waterlogged: 'false' }));
+}
+
+/* ---------- relief on a box: plinth, pilasters every `step`, ledges every `band`, cornice and parapet ---------- */
+function ornDressBox(K, x0, z0, x1, z1, y0, y1, o) {
+  o = o || {};
+  const P = K.P, stN = ornStairs(P), step = o.step || 5, band = o.band || 0;
+  const cells = [];
+  for (let x = x0 - 1; x <= x1 + 1; x++) { cells.push([x, z0 - 1, 'south']); cells.push([x, z1 + 1, 'north']); }
+  for (let z = z0; z <= z1; z++) { cells.push([x0 - 1, z, 'east']); cells.push([x1 + 1, z, 'west']); }
+  for (const [x, z, face] of cells) {
+    const corner = (x === x0 - 1 || x === x1 + 1) && (z === z0 - 1 || z === z1 + 1);
+    const along = face === 'south' || face === 'north' ? x - x0 : z - z0;
+    for (let y = y0; y <= y1; y++) {
+      if (!K.air(x, y, z)) continue;
+      const d = DIRS[face], wx = x + d[0], wz = z + d[2];
+      if (y > y0 && K.air(wx, y, wz)) continue;
+      let m = null;
+      if (y === y0) m = K.m(P.plinth ? 'plinth' : 'trim');
+      else if (y === y0 + 1) m = corner ? K.m('frame') : stairsSt(stN, face, 'bottom');
+      else if (y === y1) m = K.m('trim');
+      else if (y === y1 - 1) m = corner ? K.m('frame') : stairsSt(stN, face, 'top');
+      else if (corner || along % step === 0) m = K.m('frame');
+      else if (band && (y - y0) % band === 0) m = slabSt(ornSlab(P), 'top');
+      if (m) K.set(x, y, z, m);
+    }
+  }
 }

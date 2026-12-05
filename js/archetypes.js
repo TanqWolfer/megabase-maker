@@ -613,7 +613,7 @@ const ARCHETYPES = {
     colossal: { kc: 14 },
     sy: s => Math.round(92 + 126 * s),
     names: [['Nexus', 'Helix', 'Zenith', 'Aurora', 'Vanta', 'Meridian', 'Solaris', 'Lumen'], ['Arcology', 'Spires', 'Towers', 'District']],
-    blurb: 'A glass-and-concrete podium holding the storage hall, with a cluster of towers of different shapes and heights, sky bridges, ring decks and a landing pad.',
+    blurb: 'A dressed glass-and-concrete podium holding the storage hall, with a cluster of towers, halo rings round the main spire, sky bridges, a landing pad, and a fountain and sculptures on the front plaza.',
     build(K, A) {
       const g = K.g, s = A.s, r = A.rng, Z = A.Z;
       const G = archGround(K, 'plains', { base: 22, amp: 3, surface: 'grass_block' });
@@ -639,8 +639,18 @@ const ARCHETYPES = {
       }
       K.clear(hall.door[0] - 3, y + 1, pz1, hall.door[0] + 3, y + 6, pz1);
       hallApron(K, hall, pz1 - hall.door[1] + 18, 3, y, K.m('plaza'));
+      // dressed pilasters and cornices round the podium
+      ornDressBox(K, px0, pz0, px1, pz1, y, y + pH, { step: 5, band: 12 });
       // stairs up to the podium roof at the front corners
-      for (const x of [px0 + 3, px1 - 3]) for (let k = 0; k < pH; k++) { K.set(x, y + 1 + k, pz1 + 1 + k, stairsSt(baseName(K.P.trimStairs), 'north')); K.set(x, y + k, pz1 + 1 + k, K.m('frame')); }
+      for (const x of [px0 + 3, px1 - 3]) { K.clear(x - 1, y + 1, pz1 + 1, x + 1, y + 5, pz1 + 1); for (let k = 0; k < pH; k++) { K.set(x, y + 1 + k, pz1 + 1 + k, stairsSt(baseName(K.P.trimStairs), 'north')); K.set(x, y + k, pz1 + 1 + k, K.m('frame')); } }
+      // a fountain and sculpted pillars on the front plaza
+      ornFountain(K, c, y, pz1 + 13, 5);
+      for (const sg of [-1, 1]) {
+        const gx = Math.round(c + sg * pw * 0.45), gz = pz1 + 12;
+        const gl = ornGlyph(K, gx, y, gz, { H: Math.round(28 + 18 * s), w: 1, frame: 'frame', inlay: 'glassBlock', dir: 0 });
+        K.lit(gx - 14, gz - 8, gx + 14, gz + 8);
+        if (sg < 0) K.district({ key: 'plot', title: 'Plaza Sculptures', kind: 'Sculpture', box: [gx - 12, y, gz - 6, gx + 12, gl.top, gz + 6], items: ['A pair of sculpted pillars with lit pods and a fountain on the front plaza'] });
+      }
       // the towers on the podium roof
       const yR = y + pH;
       const nT = clamp(Math.round((1 + 2.6 * s + r.next() * 1.6) * A.m), 1, 7);
@@ -667,6 +677,13 @@ const ARCHETYPES = {
           const yd = t.levels[Math.floor(t.levels.length * 0.6)] || yR + 30;
           for (let dz = -rr - 7; dz <= rr + 7; dz++) for (let dx = -rr - 7; dx <= rr + 7; dx++) { const d = Math.hypot(dx, dz); if (d > rr + 1.5 && d <= rr + 6.45) { K.set(tx + dx, yd, tz + dz, d > rr + 5.5 ? K.m('trim') : K.m('floor2')); if (d > rr + 5.5) K.setIfAir(tx + dx, yd + 1, tz + dz, K.b(baseName(K.P.rail))); } }
           K.taper(tx, tz, rr + 6, rr + 1, yd - 1, yd - 6, K.r('frame'), { thick: 1 });
+          // floating halo rings round the tower, held by spokes
+          for (const [f, dR] of [[0.82, 9], [0.45, 12]]) {
+            const yh = (t.levels[Math.floor(t.levels.length * f)] || yR + 40) + 3, Rh = rr + dR;
+            if (yh >= t.yT - 4) continue;
+            K.torus(tx, yh, tz, Rh, 1.2, K.m('trim'), { wallFn: (xx, yy, zz) => (Math.round(Math.atan2(zz - tz, xx - tx) * Rh) % 6 === 0 ? K.b(baseName(K.P.light)) : K.m('trim')) });
+            for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; K.tube([tx + Math.cos(a) * (rr - 1), yh - 3, tz + Math.sin(a) * (rr - 1)], [tx + Math.cos(a) * (Rh - 0.5), yh, tz + Math.sin(a) * (Rh - 0.5)], 0.8, K.m('frame')); }
+          }
           const ang = r.next() * Math.PI * 2, R2 = rr + 16, lx = Math.round(tx + Math.cos(ang) * R2), lz = Math.round(tz + Math.sin(ang) * R2);
           const yl = t.levels[Math.floor(t.levels.length * 0.35)] || yR + 20;
           archDeck(K, clamp(lx, 12, g.sx - 12), yl, clamp(lz, 12, g.sz - 12), 9, { floor: 'padMark' });
@@ -826,7 +843,7 @@ const ARCH_GLOW = (K, n, glow, base) => (x, y, z) => (y % n === 0 ? K.b(glow) : 
 Object.assign(ARCHETYPES, {
   undercity: {
     name: 'Underground city', short: 'Undercity', family: 'under', swatch: ['#3b3f46', '#e0a040', '#22252a'],
-    blurb: 'A colossal shaft sunk into the rock, ringed with terraces of carved dwellings, crossed by bridges to a central stair pillar, with the storage hall carved at the bottom and caverns branching off.',
+    blurb: 'A colossal shaft sunk into the rock, with terraces of carved dwellings, bridges to a central stair pillar, guardian heads and crystals on the floor, and caverns branching off. The storage hall is carved at the bottom behind a gate arch.',
     palettes: [
       { base: 'fantasy', P: { light: 'shroomlight' } },
       { base: 'fantasy', P: { wall: [['polished_blackstone_bricks', 68], ['cracked_polished_blackstone_bricks', 14], ['blackstone', 12], ['gilded_blackstone', 6]], trim: 'polished_blackstone', trimStairs: 'polished_blackstone_stairs', trimSlab: 'polished_blackstone_slab', frame: 'polished_basalt', floor2: 'polished_blackstone', rail: 'polished_blackstone_wall', light: 'shroomlight', plaza: [['polished_blackstone', 50], ['polished_blackstone_bricks', 50]] } },
@@ -916,6 +933,24 @@ Object.assign(ARCHETYPES, {
       };
       shaft(c, c, Rs, true);
       {
+        // a carved gate over the hall door, guardian heads in the shaft and crystals round the pool
+        const Rp = Math.round(4 + 2 * s), [dx0, dz0] = hall.door;
+        ornArch(K, dx0, yF, dz0 + 2, { W: 5, H: 5, pier: 2, D: 1, face: 'south' });
+        const lo = Rp + 7, hi = Rs - 6, dG = (lo + hi) / 2, RG = clamp(Math.floor((hi - lo) / 2 / 1.4), 2, 8);
+        const crowns = ['horns', 'band', 'horns', 'band'];
+        for (let i = 0; i < 4; i++) {
+          const a = Math.PI / 4 + i * Math.PI / 2, hx = Math.round(c + Math.cos(a) * dG), hz2 = Math.round(c + Math.sin(a) * dG);
+          const face = Math.sin(a) > 0 ? 'south' : 'north';
+          const hd = ornHead(K, hx, yF + 1, hz2, { R: RG, face, mat: 'wall', acc: 'trim', plinthM: 'trim', glow: baseName(K.P.light), crown: crowns[i] });
+          if (i === 0) K.district({ key: 'plot', title: archName(r, ['Stone', 'Deep', 'Elder', 'Iron'], ['Guardians', 'Wardens', 'Watchers']), kind: 'Statues', box: hd.box, items: ['Four carved heads watching over the shaft floor'] });
+        }
+        for (const a of [0, Math.PI / 2, Math.PI]) {
+          const x = Math.round(c + Math.cos(a) * dG), z = Math.round(c + Math.sin(a) * dG);
+          ornCrystal(K, x, yF + 1, z, { H: Math.min(10, 6 + Math.round(3 * s)), n: r.int(3, 5), glow: baseName(K.P.light) });
+        }
+        K.lit(c - Rs, c - Rs, c + Rs, c + Rs);
+      }
+      {
         // caverns off the bottom of the shaft
         const kinds = ['farm', 'grotto', 'forge', 'garden'];
         const nCav = Math.min(6, Math.round((2 + 2 * s) * A.m));
@@ -930,7 +965,7 @@ Object.assign(ARCHETYPES, {
           const kind = kinds[i % kinds.length];
           let note;
           if (kind === 'farm') { const n = cropPatch(K, cx - rx + 5, cz - rz + 5, cx + rx - 5, cz + rz - 5, yF); note = n + ' crops under glowstone'; for (let z = cz - rz + 5; z <= cz + rz - 5; z += 4) for (let x = cx - rx + 5; x <= cx + rx - 5; x += 4) { for (let y = yF + 12; y > yF + 3; y--) if (!K.air(x, y, z)) { K.set(x, y, z, 'glowstone'); break; } } }
-          else if (kind === 'grotto') { for (let k = 0; k < 14; k++) { const x = cx + r.int(-rx + 3, rx - 3), z = cz + r.int(-rz + 3, rz - 3); K.limb([[x, yF, z], [x + r.int(-2, 2), yF + r.int(3, 7), z + r.int(-2, 2)]], 1.6, 0.6, 'amethyst_block'); K.setIfAir(x, yF + 1, z + 2, 'amethyst_cluster[facing=up,waterlogged=false]'); } note = 'An amethyst grotto'; }
+          else if (kind === 'grotto') { for (let k = 0; k < 14; k++) { const x = cx + r.int(-rx + 3, rx - 3), z = cz + r.int(-rz + 3, rz - 3); if (k % 3 === 0) ornCrystal(K, x, yF + 1, z, { H: r.int(5, ry - 1), n: r.int(3, 6) }); else K.limb([[x, yF, z], [x + r.int(-2, 2), yF + r.int(3, 7), z + r.int(-2, 2)]], 1.6, 0.6, 'amethyst_block'); K.setIfAir(x, yF + 1, z + 2, 'amethyst_cluster[facing=up,waterlogged=false]'); } note = 'An amethyst grotto with glowing crystal clusters'; }
           else if (kind === 'forge') { K.ring2(cx, yF, cz, 0, 4, 'lava'); K.ring2(cx, yF + 1, cz, 4.6, 5.2, K.m('trim')); for (let k = 0; k < 6; k++) { const a2 = k / 6 * Math.PI * 2; K.set(Math.round(cx + Math.cos(a2) * 8), yF + 1, Math.round(cz + Math.sin(a2) * 8), k % 2 ? 'anvil[facing=north]' : 'blast_furnace[facing=north,lit=false]'); } note = 'A lava forge with blast furnaces and anvils'; }
           else { for (let k = 0; k < 6; k++) { const x = cx + r.int(-rx + 4, rx - 4), z = cz + r.int(-rz + 4, rz - 4); K.set(x, yF, z, 'moss_block'); treeAt(K.ctx, x, yF + 1, z, 'azalea'); } for (let z = cz - rz; z <= cz + rz; z++) for (let x = cx - rx; x <= cx + rx; x++) if (r.chance(0.3) && K.air(x, yF + 1, z) && !K.air(x, yF, z)) K.set(x, yF, z, 'moss_block'); note = 'A moss garden with azaleas'; }
           K.lit(cx - rx - 1, cz - rz - 1, cx + rx + 1, cz + rz + 1);
@@ -955,7 +990,7 @@ Object.assign(ARCHETYPES, {
 
   worldtree: {
     name: 'World tree', short: 'World tree', family: 'tree', swatch: ['#5b4630', '#4f8a2a', '#8bc34a'],
-    blurb: 'One colossal hollow tree with arching roots, branches carrying treehouses and leaf canopies, ring decks around the trunk and rooms all the way up, with the storage hall at its roots.',
+    blurb: 'A giant world tree with ring decks and treehouses round its trunk, a carved dragon coiled up it, seed pods under the canopy and a moon gate, with the storage hall inside a mossy root mound at its foot.',
     palettes: [
       { base: 'organic', P: { bark: [['spruce_wood', 55], ['dark_oak_wood', 30], ['stripped_spruce_wood', 15]], leaves: [['oak_leaves', 45], ['azalea_leaves', 35], ['flowering_azalea_leaves', 20]] } },
       { base: 'organic', P: { bark: [['dark_oak_wood', 60], ['spruce_wood', 25], ['stripped_dark_oak_wood', 15]], leaves: [['dark_oak_leaves', 55], ['oak_leaves', 30], ['azalea_leaves', 15]], light: 'shroomlight' } },
@@ -975,6 +1010,14 @@ Object.assign(ARCHETYPES, {
       const hcz = tz - Rt - 12 - (Z.hallL >> 1);
       flatten(K, G, c - (Z.hallW >> 1) - 12, hcz - (Z.hallL >> 1) - 4, c + (Z.hallW >> 1) + 12, tz + Rt + 10, y0 - 1, K.r('path'));
       const hall = archHall(K, c, hcz, y0 - 1, { key: 'organic', title: archName(r, ['Root', 'Hollow', 'Acorn', 'Bark'], ['Stores', 'Storehouse', 'Granary']) });
+      // the hall is buried in a mossy root mound, so the stores sit inside the tree's roots
+      const mrx = (Z.hallW >> 1) + 10, mrz = (Z.hallL >> 1) + 7, mry = hall.top - y0 + 9, nm = makeNoise2(A.seed + 71);
+      K.ell(c, y0 - 1, hcz, mrx, mry, mrz, null, { thick: 3, pow: 2.6, y0, wallFn: () => K.b(mixPick(r, [['dirt', 40], ['rooted_dirt', 30], ['coarse_dirt', 30]])), bump: (x, y, z) => 0.05 * fbm(nm, x / 9, z / 9 + y / 9, 2) });
+      K.ell(c, y0 - 1, hcz, mrx + 1, mry + 1, mrz + 1, null, { thick: 1, pow: 2.6, y0, ifAir: true, wallFn: () => K.b(mixPick(r, [['moss_block', 60], ['grass_block', 40]])), bump: (x, y, z) => 0.05 * fbm(nm, x / 9, z / 9 + y / 9, 2) });
+      archTunnel(K, c, hall.door[1] + 1, c, hcz + mrz + 3, y0 - 1, 2, 5, K.m('path'));
+      for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI; K.set(Math.round(c + Math.cos(t) * 4), y0 + Math.round(Math.sin(t) * 6), hcz + mrz + 1, K.b('stripped_' + (P.wood || 'spruce') + '_log')); }
+      for (let k = 0; k < Math.round(12 + 8 * s); k++) { const x = c + r.int(-mrx + 4, mrx - 4), z = hcz + r.int(-mrz + 4, mrz - 4); for (let y = y0 + mry + 3; y > y0; y--) if (!K.air(x, y, z)) { if (/moss|grass/.test(K.get(x, y, z))) { if (r.chance(0.4)) treeAt(K.ctx, x, y + 1, z, 'azalea'); else K.set(x, y + 1, z, r.pick(P.flowers || ['poppy'])); } break; } }
+      K.lit(c - mrx - 2, hcz - mrz - 2, c + mrx + 2, hcz + mrz + 4);
       // trunk: a flared base, the hollow trunk (rooms inside), the upper trunk
       const rAt = y => y < y0 + 10 ? Rt + 5 * Math.pow(1 - (y - y0) / 10, 2) : Rt + (Rtop - Rt) * ((y - y0 - 10) / (Ht - 10));
       for (let y = y0 - 2; y <= y0 + Ht; y++) {
@@ -1003,6 +1046,8 @@ Object.assign(ARCHETYPES, {
         const pts = [[tx + ca * (Rt - 1), y0 + 9, tz + sa * (Rt - 1)], [tx + ca * (Rt + 6), y0 + 7, tz + sa * (Rt + 6)], [tx + ca * (L * 0.75), y0 + 2, tz + sa * (L * 0.75)], [tx + ca * L, y0 - 4, tz + sa * L]];
         K.limb(pts, 3 + 1.5 * s, 1.1, bark);
       }
+      // two great roots arch over the hall mound
+      for (const sd of [-1, 1]) K.limb([[tx + sd * (Rt - 2), y0 + 12, tz - Rt + 2], [c + sd * Math.round(mrx * 0.5), y0 + mry + 3, hcz + Math.round(mrz * 0.3)], [c + sd * Math.round(mrx * 0.8), y0 + Math.round(mry * 0.6), hcz - Math.round(mrz * 0.6)], [c + sd * (mrx + 2), y0 - 3, hcz - mrz - 2]], 2.6 + 1.2 * s, 1.2, bark);
       // branches with leaf canopies
       const nB = Math.round((5 + 5 * s) * A.m), tips = [];
       for (let i = 0; i < nB; i++) {
@@ -1015,6 +1060,8 @@ Object.assign(ARCHETYPES, {
         K.ell(Math.round(ex), Math.round(ey + 2), Math.round(ez), R, Math.round(R * 0.55), R, leaf, { ifAir: true, thick: 3, bump: (x, y, z) => 0.18 * fbm(n2, x / 5, z / 5 + y / 7, 2) });
         tips.push({ x: Math.round(tx + ca * L * 0.55), z: Math.round(tz + sa * L * 0.55), y: Math.round(hb + L * 0.14), a });
         for (let k = 0; k < 3; k++) K.hangLantern(Math.round(ex + r.int(-R + 2, R - 2)), Math.round(ey - 2), Math.round(ez + r.int(-R + 2, R - 2)), r.int(1, 3));
+        // glowing seed pods hanging under the canopy
+        for (let k = 0; k < 2; k++) { const px = Math.round(ex + r.int(-R + 3, R - 3)), pz = Math.round(ez + r.int(-R + 3, R - 3)); let py = Math.round(ey + 1); while (py > ey - 6 && K.air(px, py, pz)) py--; if (!K.air(px, py, pz)) ornPod(K, px, py - 1, pz, r.int(3, 7), { podM: 'bark', podR: 1 + (s > 1 ? 1 : 0) }); }
       }
       // crown
       const CR = Math.round(14 + 12 * s), n3 = makeNoise2(A.seed + 991);
@@ -1051,6 +1098,12 @@ Object.assign(ARCHETYPES, {
       const px = tx + Rt + 16, pz = tz + 4;
       K.ell(px, y0 - 1, pz, 8, 3, 6, 'water', { y1: y0 - 1 });
       K.ring2(px, y0 - 1, pz, 8.5, 9.5, 'moss_block');
+      for (let k = 0; k < 10; k++) { const lx = px + r.int(-6, 6), lz = pz + r.int(-4, 4); if (stName(K.get(lx, y0 - 1, lz)) === 'water' && K.air(lx, y0, lz)) K.set(lx, y0, lz, 'lily_pad'); }
+      // a moon gate on the path south of the tree
+      const mgz = Math.min(g.sz - 12, tz + Rt + 22);
+      flatten(K, G, tx - 8, mgz - 4, tx + 8, mgz + 4, y0 - 1, K.r('path'));
+      ornArch(K, tx, y0 - 1, mgz, { W: 7, H: 7, pier: 2, D: 1, face: 'south' });
+      K.district({ key: 'plot', title: 'Moon Gate', kind: 'Gate', box: [tx - 8, y0 - 1, mgz - 2, tx + 8, y0 + 18, mgz + 2], items: ['A stone gate on the path to the tree'] });
       hallApron(K, hall, 4, 2, y0 - 1, K.m('path'));
       // a grove of lesser giant trees on the bigger sizes
       const nG = Math.round((A.k - 1) * 2.6);
@@ -1065,8 +1118,14 @@ Object.assign(ARCHETYPES, {
         K.district({ key: 'landmark', title: 'Grove Tree ' + (i + 1), kind: 'Giant tree', box: [x - 10, gy2, z - 10, x + 10, gy2 + Math.round(30 + 12 * s) + 10, z + 10], items: ['A lesser giant tree with a stair inside and a deck in its crown'] });
         i++;
       }
+      // a wooden dragon coiled round the trunk, built only into open air so it never blocks a door or a deck
+      const drb = 2 + 1.1 * s;
+      ornSerpent(K, tx, y0 + 2, tz, { H: Math.round(Ht * 0.8), turns: 2.4 + 0.4 * s, r: drb, Rfn: (t, y) => rAt(Math.min(y0 + Ht, Math.max(y0, y))) + drb + 0.8, a0: r.next() * Math.PI * 2, look: r.next() * Math.PI * 2, body: 'dragon', belly: 'dragonSpot', crest: 'dragonCrest', ifAir: true, eye: 'shroomlight' });
+      K.district({ key: 'landmark', title: archName(r, ['Elder', 'Moss', 'Root', 'Bark'], ['Wyrm', 'Dragon', 'Serpent']), kind: 'Statue', box: [tx - Rt - 12, y0, tz - Rt - 12, tx + Rt + 12, y0 + Ht, tz + Rt + 12], items: ['A wooden dragon coiled up the trunk'] });
       K.lit(tx - Rt - 20, tz - Rt - 20, tx + Rt + 20, tz + Rt + 20);
-      archNature(K, G, 0.008, ['oak', 'birch', 'azalea', 'spruce']);
+      archNature(K, G, 0.012, ['oak', 'birch', 'azalea', 'spruce', 'dark_oak']);
+      // fairy rings of mushrooms in the clearings
+      for (let k = 0; k < Math.round(4 + 6 * s); k++) { const fx = r.int(10, g.sx - 11), fz = r.int(10, g.sz - 11), fr = r.int(2, 4); if (K.ctx.lit[fz * g.sx + fx]) continue; for (let a = 0; a < 16; a++) { const x = Math.round(fx + Math.cos(a / 16 * Math.PI * 2) * fr), z = Math.round(fz + Math.sin(a / 16 * Math.PI * 2) * fr), y = groundAt(G, x, z); if (K.air(x, y + 1, z) && /grass|podzol|moss/.test(K.get(x, y, z))) { K.set(x, y + 1, z, r.pick(['red_mushroom', 'brown_mushroom'])); if (K.natural) K.natural[g.idx(x, y + 1, z)] = g.data[g.idx(x, y + 1, z)]; } } }
       K.note('The tree is ' + Ht + ' blocks tall with ' + T.levels.length + ' floors inside the trunk; ' + n + ' treehouses sit out on the branches.');
       return { groundY: y0 - 1, ground: G };
     },
@@ -1074,7 +1133,7 @@ Object.assign(ARCHETYPES, {
 
   temple: {
     name: 'Ancient temple', short: 'Temple', family: 'ancient', swatch: ['#d8c48a', '#b5651d', '#6b5a3a'],
-    blurb: 'A giant stepped pyramid that hides the storage hall inside, with a grand entrance, tomb chambers, a shrine on top, a column avenue with reflecting pools and lesser pyramids and obelisks around it.',
+    blurb: 'A great stepped pyramid with the storage hall in its base, plumed serpent statues at the stair, braziers, an avenue of carved heads ending in a gate arch, an oasis, and smaller pyramids and obelisks around it.',
     palettes: [
       { base: 'organic', label: 'desert', P: { wall: [['sandstone', 45], ['smooth_sandstone', 35], ['cut_sandstone', 20]], trim: 'cut_sandstone', trimStairs: 'sandstone_stairs', trimSlab: 'sandstone_slab', frame: 'chiseled_sandstone', roof: 'smooth_sandstone', roofStairs: 'smooth_sandstone_stairs', roofSlab: 'smooth_sandstone_slab', floor: 'smooth_sandstone', floor2: 'cut_sandstone', plaza: [['smooth_sandstone', 60], ['cut_sandstone', 40]], path: [['sandstone', 60], ['smooth_sandstone', 40]], found: 'sandstone', plinth: 'smooth_sandstone', inner: 'smooth_sandstone', accent: 'orange_terracotta', rail: 'sandstone_wall', wallBlock: 'sandstone_wall', fence: 'birch_fence', wood: 'birch', glass: 'orange_stained_glass_pane', glassBlock: 'orange_stained_glass', light: 'glowstone', gold: 'gold_block', ground: 'desert', carpet: 'orange_carpet' } },
       { base: 'organic', label: 'jungle', P: { wall: [['mossy_stone_bricks', 40], ['stone_bricks', 25], ['mossy_cobblestone', 20], ['cracked_stone_bricks', 15]], trim: 'stone_bricks', trimStairs: 'stone_brick_stairs', trimSlab: 'stone_brick_slab', frame: 'chiseled_stone_bricks', roof: 'mossy_stone_bricks', floor: 'stone_bricks', floor2: 'stone_bricks', plaza: [['mossy_stone_bricks', 50], ['stone_bricks', 50]], path: [['mossy_cobblestone', 50], ['stone_bricks', 50]], rail: 'mossy_stone_brick_wall', wood: 'jungle', fence: 'jungle_fence', light: 'glowstone', gold: 'emerald_block', ground: 'jungle', glassBlock: 'lime_stained_glass', glass: 'lime_stained_glass_pane' } },
@@ -1137,6 +1196,14 @@ Object.assign(ARCHETYPES, {
       K.set(c, yt + 1, hcz, A.F.beacon ? 'beacon' : K.b(P.gold || 'gold_block'));
       if (A.F.beacon) K.box(c - ta + 2, yt + 6, hcz - 1, c + ta - 2, yt + 6, hcz + 1, 'air');
       K.district({ key: 'landmark', title: 'Sky Shrine', kind: 'Landmark', box: [c - ta, yt - 1, hcz - tb, c + ta, yt + 7, hcz + tb], items: [pyr.tiers + ' tiers, ' + (pyr.top - gy) + ' blocks high', A.F.beacon ? 'A beacon in the shrine on top' : 'A golden altar in the shrine on top'] });
+      // plumed serpents guard the entrance, their heads looking down the avenue
+      const serpM = { body: 'wall', belly: 'gold', crest: 'trim', eye: P.ground === 'basalt' ? 'shroomlight' : 'glowstone' };
+      for (const sd of [-1, 1]) {
+        const sx = c + sd * 9, sz = ez + 7;
+        ornSerpent(K, sx, gy + 1, sz, Object.assign({ H: Math.round(12 + 8 * s), R: Math.round(3 + 1.5 * s), r: 1.6 + 0.8 * s, turns: 1.1, a0: sd > 0 ? 0 : Math.PI, look: Math.PI / 2 }, serpM));
+      }
+      K.district({ key: 'plot', title: 'Serpent Gate', kind: 'Statues', box: [c - 16, gy, ez + 1, c + 16, gy + 30, ez + 14], items: ['Two plumed serpents coiled either side of the grand entrance'] });
+      for (const sd of [-1, 1]) ornBrazier(K, c + sd * 5, gy + 1, ez + 3, { h: 3 });
       // avenue: columns, pools and obelisks
       const aLen = Math.min(g.sz - ez - 10, Math.round(30 + 22 * s));
       for (let z = ez + 3; z <= ez + aLen; z++) for (let x = c - 11; x <= c + 11; x++) {
@@ -1147,10 +1214,37 @@ Object.assign(ARCHETYPES, {
       for (let z = ez + 5; z <= ez + aLen; z += 6) for (const x of [c - 10, c + 10]) { archColumn(K, x, gy, z, 6); K.lantern(x, gy + 8, z); }
       archObelisk(K, c - 7, gy + 1, ez + aLen - 2, Math.round(14 + 10 * s), P.gold || 'gold_block');
       archObelisk(K, c + 7, gy + 1, ez + aLen - 2, Math.round(14 + 10 * s), P.gold || 'gold_block');
+      // colossal carved heads facing the avenue, and a gate arch where it begins
+      const HR = Math.round(4 + 2.4 * s), crown = { jungle: 'band', desert: 'hat', mesa: 'band', basalt: 'horns' }[P.ground] || 'band';
+      const heads = [];
+      for (let z = ez + 12, i = 0; z + HR * 2 < ez + aLen - 4 && i < (A.size === 'medium' ? 2 : 4); z += Math.round(HR * 3.6), i++) for (const sd of [-1, 1]) {
+        const x = c + sd * (13 + Math.ceil(HR * 1.6)), E = Math.ceil(HR * 1.6) + 2;
+        if (x - E < 3 || x + E > g.sx - 4) continue;
+        flatten(K, G, x - E, z - E, x + E, z + E, gy, K.r('plaza'));
+        ornHead(K, x, gy + 1, z, { R: HR, face: sd > 0 ? 'west' : 'east', crown, hatM: 'roof', glow: P.ground === 'basalt' ? 'shroomlight' : 'glowstone' });
+        heads.push([x, z]);
+      }
+      if (heads.length) K.district({ key: 'plot', title: 'Avenue of Heads', kind: 'Statues', box: [c - 30, gy, ez + 6, c + 30, gy + HR * 5, ez + aLen], items: [heads.length + ' colossal carved heads facing the processional avenue'] });
+      if (ez + aLen + 4 < g.sz - 3) ornArch(K, c, gy, ez + aLen + 1, { W: 7, H: Math.round(9 + 3 * s), pier: 3, D: 2, face: 'south' });
       K.lit(c - 12, ez, c + 12, ez + aLen + 2);
       K.district({ key: 'plot', title: 'Processional Avenue', kind: 'Avenue', box: [c - 11, gy, ez + 2, c + 11, gy + 26, ez + aLen], items: ['Columns, twin reflecting pools and a pair of obelisks'] });
       // lesser pyramids and obelisks
-      const n2 = Math.round((2 + 2.5 * s) * A.k), placed = [[c - hx - 6, hcz - hz - 6, c + hx + 6, ez + aLen]];
+      const n2 = Math.round((2 + 2.5 * s) * A.k), placed = [[c - hx - 6, hcz - hz - 6, c + hx + 6, ez + aLen + 6], [c - 32, ez, c + 32, ez + aLen + 6]];
+      // an oasis in the sand, a lily lake in the jungle
+      for (let k = 0; k < (A.size === 'medium' ? 1 : 2); k++) {
+        const oR = Math.round(8 + 4 * s), ox = r.int(oR + 8, g.sx - oR - 9), oz = r.int(oR + 8, g.sz - oR - 9);
+        if (placed.some(b => ox + oR + 6 >= b[0] && ox - oR - 6 <= b[2] && oz + oR + 6 >= b[1] && oz - oR - 6 <= b[3])) continue;
+        placed.push([ox - oR - 4, oz - oR - 4, ox + oR + 4, oz + oR + 4]);
+        const no = makeNoise2(A.seed + ox);
+        for (let dz = -oR - 4; dz <= oR + 4; dz++) for (let dx = -oR - 4; dx <= oR + 4; dx++) {
+          const q = Math.hypot(dx, dz) / oR + 0.25 * fbm(no, (ox + dx) / 6, (oz + dz) / 6, 2), x = ox + dx, z = oz + dz;
+          if (q > 1.35) continue;
+          const t = groundAt(G, x, z);
+          if (q <= 1) { for (let y = gy - 3; y <= t; y++) K.set(x, y, z, y < gy - 2 ? 'sand' : 'water'); if (q < 0.8 && r.chance(0.06)) K.set(x, gy + 1, z, 'lily_pad'); }
+          else { K.set(x, t, z, P.ground === 'jungle' ? 'grass_block' : r.chance(0.5) ? 'grass_block' : 'sand'); if (r.chance(0.07)) treeAt(K.ctx, x, t + 1, z, 'jungle'); else if (r.chance(0.12)) K.setIfAir(x, t + 1, z, r.pick(['fern', 'grass'])); }
+        }
+        K.district({ key: 'plot', title: P.ground === 'jungle' ? 'Lily Lake' : 'Oasis', kind: 'Water', box: [ox - oR, gy - 3, oz - oR, ox + oR, gy + 8, oz + oR], items: ['A pool ringed with palms'] });
+      }
       for (let i = 0, tries = 0; i < n2 && tries < 200 * A.tm; tries++) {
         const h2 = r.int(9, Math.round(12 + 6 * s + 3 * (A.k - 1))), x = r.int(h2 + 6, g.sx - h2 - 7), z = r.int(h2 + 6, g.sz - h2 - 7);
         if (placed.some(b => x + h2 + 4 >= b[0] && x - h2 - 4 <= b[2] && z + h2 + 4 >= b[1] && z - h2 - 4 <= b[3])) continue;
@@ -1179,7 +1273,7 @@ Object.assign(ARCHETYPES, {
 
   cliffhold: {
     name: 'Mountainside citadel', short: 'Cliffside', family: 'mountain', swatch: ['#7d7f80', '#cfd8dc', '#5d7a3a'],
-    blurb: 'A whole mountain face carved into terraces of houses and balconies, a stair tower up the cliff, a waterfall, an observatory on the summit and a sea-stack lookout on a rope bridge, with the storage hall cut into the mountain foot.',
+    blurb: 'A mountain face carved into terraces of houses, with a switchback stair, a waterfall, a summit observatory and a sea-stack lookout. The storage hall is cut into the mountain foot behind a gate arch guarded by giant horned heads.',
     palettes: [
       { base: 'fantasy', P: {} },
       { base: 'organic', P: { wall: [['stone_bricks', 55], ['andesite', 20], ['mossy_stone_bricks', 25]] } },
@@ -1287,6 +1381,22 @@ Object.assign(ARCHETYPES, {
       const vpl = archPlacer(K, 6);
       vpl.add(c - (Z.hallW >> 1) - 8, zf - 4, c + (Z.hallW >> 1) + 8, zf + 14);
       vpl.add(xT - rT - 3, zT - rT - 3, xT + rT + 3, zT + rT + 3);
+      {
+        // a monumental gate before the hall door, flanked by colossal horned heads and braziers
+        const [dx0, dz0] = hall.door, RH = Math.round(4 + 3 * s), aH = 8 + Math.round(3 * s);
+        const ga = ornArch(K, dx0, gp, dz0 + 3, { W: 7, H: aH, pier: 3, D: 1, face: 'south' });
+        K.district({ key: 'plot', title: archName(r, ['Mountain', 'King\'s', 'Storm', 'Giant\'s'], ['Gate', 'Arch', 'Portal']), kind: 'Gate', box: [dx0 - 7, gp, dz0 + 1, dx0 + 7, ga.top, dz0 + 5], items: ['A carved gate arch in front of the storage hall door'] });
+        for (const sg of [-1, 1]) {
+          const hx = dx0 + sg * (3 + 3 + RH + 5), hz2 = dz0 + RH + 4;
+          if (Math.abs(hx - xT) < RH + rT + 6 && Math.abs(hz2 - zT) < RH + rT + 6) continue;
+          const hd = ornHead(K, hx, gp, hz2, { R: RH, face: 'south', mat: 'wall', acc: 'trim', plinthM: 'found', glow: baseName(P.light), crown: 'horns' });
+          vpl.add(hd.box[0], hd.box[2], hd.box[3], hd.box[5]);
+          K.district({ key: 'plot', title: archName(r, ['Mountain', 'Storm', 'Stone', 'Old', 'Frost'], ['King', 'Warden', 'Giant', 'Sentinel']), kind: 'Statue', box: hd.box, items: ['A colossal carved head guarding the gate'] });
+        }
+        for (const sg of [-1, 1]) for (let k = 0; k < 3; k++) ornBrazier(K, dx0 + sg * 5, gp, dz0 + 8 + k * 6, { h: 3 });
+        vpl.add(dx0 - 8, dz0, dx0 + 8, dz0 + 24);
+        K.lit(dx0 - 30, dz0, dx0 + 30, dz0 + 40);
+      }
       const nV = Math.round(1 + 2.4 * (A.k - 1) + r.int(0, 1));
       for (let i = 0; i < nV; i++) {
         const w = r.pick([13, 15]), at = vpl.find(w, w, 6, zf + 3, g.sx - 6, g.sz - 6, 4);
@@ -1582,7 +1692,7 @@ Object.assign(ARCHETYPES, {
 
   alien: {
     name: 'Alien hive', short: 'Alien', family: 'alien', swatch: ['#a77bb5', '#e9f0b0', '#2b1f35'],
-    blurb: 'Curved spires with glowing bands, bulb pods on tall stalks joined by tendril tubes, floating rings, half-buried arches and crystal fields, with the storage hall sealed inside a giant pod.',
+    blurb: 'Curved glowing spires, tentacles coiling out of the ground, glyph pillars with hanging pods, bulb pods on stalks joined by tendril tubes, floating rings and crystal fields. The storage hall is sealed inside a giant pod.',
     palettes: [
       { base: 'fantasy', P: { wall: [['purpur_block', 60], ['purpur_pillar', 15], ['end_stone_bricks', 25]], trim: 'end_stone_bricks', trimStairs: 'end_stone_brick_stairs', trimSlab: 'end_stone_brick_slab', frame: 'purpur_pillar', floor: 'end_stone_bricks', floor2: 'purpur_block', roof: 'purpur_block', glassBlock: 'magenta_stained_glass', glass: 'magenta_stained_glass_pane', light: 'sea_lantern', glow: 'sea_lantern', rail: 'end_stone_brick_wall', plaza: [['end_stone_bricks', 60], ['purpur_block', 40]], ground: 'end' } },
       { base: 'modern', P: { wall: [['prismarine', 50], ['dark_prismarine', 30], ['prismarine_bricks', 20]], trim: 'dark_prismarine', trimStairs: 'dark_prismarine_stairs', trimSlab: 'dark_prismarine_slab', frame: 'warped_hyphae', floor: 'warped_planks', floor2: 'prismarine_bricks', roof: 'dark_prismarine', glassBlock: 'cyan_stained_glass', glass: 'cyan_stained_glass_pane', light: 'sea_lantern', glow: 'shroomlight', rail: 'prismarine_wall', plaza: [['prismarine_bricks', 60], ['dark_prismarine', 40]], ground: 'warped' } },
@@ -1616,6 +1726,26 @@ Object.assign(ARCHETYPES, {
         K.limb([[x, gy - 2, z], [x + Math.cos(a) * bend * 0.3, gy + h * 0.45, z + Math.sin(a) * bend * 0.3], [x + Math.cos(a) * bend, gy + h * 0.8, z + Math.sin(a) * bend], [x + Math.cos(a) * bend * 0.6, gy + h, z + Math.sin(a) * bend * 0.6]], R, 0.6, ARCH_GLOW(K, 7, P.glow, 'wall'));
         if (r.chance(0.5)) K.torus(Math.round(x + Math.cos(a) * bend * 0.3), gy + Math.round(h * 0.5), Math.round(z + Math.sin(a) * bend * 0.3), R + 4, 1, K.m('trim'));
         K.lit(x - R - 4, z - R - 4, x + R + 4, z + R + 4);
+      }
+      // tentacle serpents rising out of the ground
+      const nTen = A.size === 'medium' ? 2 : Math.round(2 + 1.5 * A.kc);
+      for (let i = 0; i < nTen; i++) {
+        const R = Math.round(5 + 2 * s), at = pl.find(2 * R + 11, 2 * R + 11, 8, 8, g.sx - 8, g.sz - 8, 6);
+        if (!at) continue;
+        const x = at[0] + R + 5, z = at[1] + R + 5, a = r.next() * Math.PI * 2;
+        const ser = ornSerpent(K, x, gy - 1, z, { H: Math.round(30 + 30 * s), R, r: 2 + 0.8 * s, turns: 1.6, a0: a, look: a + Math.PI, body: 'wall', belly: 'glow', crest: 'trim', eye: baseName(P.glow) });
+        K.lit(x - R - 6, z - R - 6, x + R + 6, z + R + 6);
+        K.district({ key: 'plot', title: archName(r, ['Xel', 'Vor', 'Thrix', 'Oolu'], ['Tendril', 'Coil', 'Feeler']), kind: 'Sculpture', box: ser.box, items: ['A glowing tentacle coiling up out of the ground'] });
+      }
+      // glyph pillars with pods hung from their arms
+      const nGl = Math.round((2 + 2 * s) * A.m);
+      for (let i = 0; i < nGl; i++) {
+        const H = Math.round(36 + 30 * s * r.next() + 10 * s), span = Math.round(H * 0.5) + 6, at = pl.find(span, span, 8, 8, g.sx - 8, g.sz - 8, 4);
+        if (!at) continue;
+        const x = at[0] + (span >> 1), z = at[1] + (span >> 1), y = groundAt(G, x, z);
+        const gl = ornGlyph(K, x, y, z, { H, w: s > 1 ? 2 : 1, frame: 'frame', inlay: 'glassBlock', glow: baseName(P.glow), podM: 'wall', dir: r.int(0, 3) });
+        K.lit(at[0], at[1], at[0] + span, at[1] + span);
+        K.district({ key: 'plot', title: archName(r, ['Signal', 'Lumen', 'Glyph', 'Beacon'], ['Pillar', 'Spire', 'Totem']), kind: 'Sculpture', box: [at[0], y, at[1], at[0] + span, gl.top, at[1] + span], items: ['A sculpted pillar with glowing pods hung from its arms'] });
       }
       // pods on stalks
       const pods = [], nP = Math.round((3 + 3 * s) * A.m);
@@ -1654,8 +1784,9 @@ Object.assign(ARCHETYPES, {
         const x = r.int(6, g.sx - 7), z = r.int(6, g.sz - 7);
         if (!pl.free(x - 3, z - 3, x + 3, z + 3, 0)) continue;
         const y = groundAt(G, x, z);
-        for (let k = 0; k < r.int(3, 6); k++) K.limb([[x, y - 1, z], [x + r.int(-4, 4), y + r.int(4, 11), z + r.int(-4, 4)]], 1.6, 0.5, 'amethyst_block');
-        K.lit(x - 5, z - 5, x + 5, z + 5);
+        if (r.chance(0.5)) ornCrystal(K, x, y, z, { H: r.int(7, Math.round(10 + 8 * s)), shell: baseName(P.glassBlock), core: 'amethyst_block', glow: baseName(P.glow) });
+        else for (let k = 0; k < r.int(3, 6); k++) K.limb([[x, y - 1, z], [x + r.int(-4, 4), y + r.int(4, 11), z + r.int(-4, 4)]], 1.6, 0.5, 'amethyst_block');
+        K.lit(x - 6, z - 6, x + 6, z + 6);
       }
       K.lit(c - prx - 4, hcz - prz - 4, c + prx + 4, hcz + prz + 24);
       K.note('An alien hive of ' + pods.length + ' pods on stalks and ' + nS + ' glowing spires. The storage hall is sealed inside the Mother Pod.');
@@ -1665,7 +1796,7 @@ Object.assign(ARCHETYPES, {
 
   mushroom: {
     name: 'Mushroom realm', short: 'Mushrooms', family: 'organic', swatch: ['#b23a32', '#ece6d6', '#5d7a3a'],
-    blurb: 'Giant mushrooms with rooms in their hollow stems and spotted caps, vine bridges between them, glowing shroomlights, and the storage hall buried under a mossy hill with a round door.',
+    blurb: 'A crown of giant mushrooms on a mossy hill, with a great toadstool on top, gill lights and hanging pods. The storage hall is under the hill, with spore towers, fairy rings and toadstool lamps around it.',
     palettes: [
       { base: 'organic', P: { cap: 'red_mushroom_block', stem: 'mushroom_stem', spot: 'mushroom_stem', light: 'shroomlight' } },
       { base: 'organic', P: { cap: 'brown_mushroom_block', stem: 'mushroom_stem', spot: 'brown_mushroom_block', light: 'shroomlight', wood: 'dark_oak', fence: 'dark_oak_fence', floor: 'dark_oak_planks' } },
@@ -1689,6 +1820,24 @@ Object.assign(ARCHETYPES, {
       const dz = hcz + mrz + 1;
       for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI; K.set(Math.round(c + Math.cos(t) * 4), gy + 1 + Math.round(Math.sin(t) * 5), dz, K.b('stripped_' + (P.wood || 'spruce') + '_log')); }
       for (let k = 0; k < Math.round(10 + 8 * s); k++) { const x = c + r.int(-mrx + 6, mrx - 6), z = hcz + r.int(-mrz + 6, mrz - 6); for (let y = gy + mry + 3; y > gy; y--) if (!K.air(x, y, z)) { if (/moss|grass/.test(K.get(x, y, z))) { if (r.chance(0.5)) treeAt(K.ctx, x, y + 1, z, 'azalea'); else K.set(x, y + 1, z, r.pick(P.flowers || ['poppy'])); } break; } }
+      // the great glowing mushroom on top of the hill: rooms up its stem, gills of light under its cap
+      {
+        const sr = Math.round(5 + 1.6 * s), sh = Math.round(24 + 22 * s), y0m = gy + mry - 2, capR = Math.round(15 + 9 * s);
+        const st = archTower(K, c, hcz, { y0: y0m, h: sh, r: sr, r1: sr - 1, shape: 'round', wall: 'stem', frame: 'stem', glass: 'glassBlock', windows: 'slit', cap: 'none', fh: 6, dress: false, doors: ['south', 'north', 'east', 'west'] });
+        const yc = st.yT;
+        K.ell(c, yc + 1, hcz, capR, Math.round(capR * 0.5), capR, null, { thick: 2, y0: yc + 1, wallFn: (x, y, z) => ((x * 7 + z * 13 + y * 5) % 11 === 0 ? K.b(baseName(P.spot)) : K.b(baseName(P.cap))) });
+        // gills: radial ribs of stem with light between them, a deck round the top of the stem
+        for (let dz = -capR; dz <= capR; dz++) for (let dx = -capR; dx <= capR; dx++) {
+          const d = Math.hypot(dx, dz);
+          if (d <= sr + 3.5 || d > capR - 1) continue;
+          const a = Math.atan2(dz, dx), rib = Math.abs(Math.sin(a * Math.round(capR * 0.9))) < 0.22;
+          K.set(c + dx, yc + 1, hcz + dz, rib ? K.b(baseName(P.stem)) : (dx * 3 + dz * 5) % 7 === 0 ? 'shroomlight' : K.b(baseName(P.cap)));
+        }
+        for (let dz = -sr - 3; dz <= sr + 3; dz++) for (let dx = -sr - 3; dx <= sr + 3; dx++) { const d = Math.hypot(dx, dz); if (d > sr + 0.45 && d <= sr + 3.45) { K.set(c + dx, yc, hcz + dz, K.b((P.wood || 'spruce') + '_planks')); if (d > sr + 2.45) K.setIfAir(c + dx, yc + 1 - 0, hcz + dz, 'air'); } }
+        for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, rr = capR * (0.55 + 0.35 * (k % 2)); ornPod(K, Math.round(c + Math.cos(a) * rr), yc, Math.round(hcz + Math.sin(a) * rr), r.int(3, 8), { podM: 'cap', podR: 1 }); }
+        towerDistrict(K, st, archName(r, ['Great', 'Elder', 'Moon', 'Glow'], ['Toadstool', 'Cap', 'Mushroom']), null, ['A giant mushroom on the hill, ' + (2 * capR + 1) + ' blocks across, rooms up its stem and glowing gills under its cap']);
+        K.lit(c - capR, hcz - capR, c + capR, hcz + capR);
+      }
       K.district({ key: 'landmark', title: 'Mossy Hill', kind: 'Hill', box: [c - mrx, gy, hcz - mrz, c + mrx, gy + mry, hcz + mrz], items: ['The storage hall is buried under a hill of moss and azaleas', 'A round wooden door leads in'] });
       const pl = archPlacer(K, 8);
       pl.add(c - mrx - 4, hcz - mrz - 4, c + mrx + 4, hcz + mrz + 10);
@@ -1725,6 +1874,8 @@ Object.assign(ARCHETYPES, {
         archWalk(K, Math.round(a.x + Math.cos(ang) * (a.R + 1)), Math.round(a.z + Math.sin(ang) * (a.R + 1)), y, Math.round(b.x - Math.cos(ang) * (b.R + 1)), Math.round(b.z - Math.sin(ang) * (b.R + 1)), y, 1, 'rope', { sag: 4 });
         for (const t of [a, b]) for (const dir of ['north', 'south', 'east', 'west']) { const d = DIRS[dir]; if (d[0] * Math.cos(ang) + d[2] * Math.sin(ang) > 0.6 || -(d[0] * Math.cos(ang) + d[2] * Math.sin(ang)) > 0.6) archDoorway(K, t.x, t.z, t.R, y, dir); }
       }
+      // fairy rings and glowing toadstool lamps
+      for (let k = 0; k < Math.round(5 + 8 * s); k++) { const fx = r.int(10, g.sx - 11), fz = r.int(10, g.sz - 11), fr = r.int(3, 5); for (let a = 0; a < 20; a++) { const x = Math.round(fx + Math.cos(a / 20 * Math.PI * 2) * fr), z = Math.round(fz + Math.sin(a / 20 * Math.PI * 2) * fr), y = groundAt(G, x, z); if (y > 0 && K.air(x, y + 1, z) && /podzol|mycelium|moss|grass/.test(K.get(x, y, z))) K.set(x, y + 1, z, r.pick(['red_mushroom', 'brown_mushroom'])); } if (r.chance(0.5)) { const y = groundAt(G, fx, fz); if (y > 0 && K.air(fx, y + 1, fz)) { K.box(fx, y + 1, fz, fx, y + 3, fz, K.b(baseName(P.stem))); K.disc(fx, y + 4, fz, 2, K.b(baseName(P.cap))); K.set(fx, y + 3, fz, 'shroomlight'); } } }
       // small mushrooms, ferns and a pond
       for (let i = 0; i < 300 * s; i++) { const x = r.int(4, g.sx - 5), z = r.int(4, g.sz - 5), y = groundAt(G, x, z); if (K.air(x, y + 1, z) && /podzol|mycelium|moss/.test(K.get(x, y, z))) { K.set(x, y + 1, z, r.pick(['red_mushroom', 'brown_mushroom'])); if (K.natural) K.natural[g.idx(x, y + 1, z)] = g.data[g.idx(x, y + 1, z)]; } }
       K.lit(c - mrx - 4, hcz - mrz - 4, c + mrx + 4, hcz + mrz + 10);
@@ -1736,7 +1887,7 @@ Object.assign(ARCHETYPES, {
 
   domes: {
     name: 'Dome colony', short: 'Domes', family: 'dome', swatch: ['#bfe3f0', '#e8ebe8', '#7a8a96'],
-    blurb: 'A huge ribbed glass dome holding the storage hall, gardens and villas, with smaller domes for farms, habitats, labs, a forest and a pool, joined by glass tunnels, and solar fields outside.',
+    blurb: 'A ribbed glass dome holding the storage hall, gardens, villas and a fountain, crowned with a lantern spire and ringed by an arcade. Smaller domes for farms, labs, a forest and a pool connect by glass tunnels, with sculptures and solar fields outside.',
     palettes: [
       { base: 'modern', label: 'snow', P: { glassBlock: 'light_blue_stained_glass', glass: 'light_blue_stained_glass_pane', frame: 'white_concrete', ground: 'snow' } },
       { base: 'modern', label: 'desert', P: { wall: [['smooth_sandstone', 60], ['cut_sandstone', 40]], frame: 'cut_sandstone', trim: 'smooth_sandstone', trimStairs: 'smooth_sandstone_stairs', trimSlab: 'smooth_sandstone_slab', glassBlock: 'orange_stained_glass', glass: 'orange_stained_glass_pane', plaza: [['smooth_sandstone', 60], ['sandstone', 40]], ground: 'desert' } },
@@ -1764,6 +1915,9 @@ Object.assign(ARCHETYPES, {
         K.set(x, gy, z, r.chance(0.08) ? 'moss_block' : 'grass_block');
       }
       const placedV = [];
+      // a tiered fountain on the axis in front of the hall
+      const fzF = hall.door[1] + 13;
+      if (fzF - hcz + 6 < Rd - 6) { ornFountain(K, c, gy, fzF, 5); placedV.push([c, fzF]); }
       for (let i = 0; i < Math.round((3 + 4 * s) * A.m); i++) {
         const a = r.next() * Math.PI * 2, d = r.next() * (Rd - 18) + 6, x = Math.round(c + Math.cos(a) * d), z = Math.round(hcz + Math.sin(a) * d);
         const hy = Math.round(Rd * Math.sqrt(Math.max(0, 1 - ((d + 10) / Rd) ** 2)));
@@ -1781,6 +1935,11 @@ Object.assign(ARCHETYPES, {
       const ry = Rd;
       K.ell(c, gy, hcz, Rd, ry, Rd, null, { thick: 1.6, y0: gy + 1, wallFn: (x, y, z) => { const a = Math.atan2(z - hcz, x - c); return Math.abs(Math.sin(a * 9)) < 0.12 || (y - gy) % 9 === 0 ? K.m('frame') : K.m('glassBlock'); } });
       K.ring2(c, gy + 1, hcz, Rd - 0.6, Rd + 0.6, K.m('trim'));
+      // a lantern cupola with a flared spire on the crown of the dome
+      const rC = Math.round(4 + 2 * s), yC = gy + ry - 1;
+      K.cyl(c, hcz, rC, yC, yC + 6, null, { thick: 1, wallFn: (x, y, z) => (y === yC + 6 || Math.abs(Math.sin(Math.atan2(z - hcz, x - c) * 3)) < 0.3 ? K.m('frame') : K.m('glassBlock')) });
+      K.ring2(c, yC + 6, hcz, rC - 0.5, rC + 1.5, K.m('trim'));
+      const cTop = ornFlare(K, c, hcz, rC, yC + 6, {});
       K.lit(c - Rd - 2, hcz - Rd - 2, c + Rd + 2, hcz + Rd + 2);
       K.district({ key: 'landmark', title: 'Grand Dome', kind: 'Dome', box: [c - Rd, gy, hcz - Rd, c + Rd, gy + ry, hcz + Rd], cut: gy + 12, items: ['A ribbed glass dome ' + (2 * Rd + 1) + ' blocks across over the storage hall, gardens and ' + placedV.length + ' villas'] });
       // satellite domes
@@ -1807,10 +1966,26 @@ Object.assign(ARCHETYPES, {
         archWalk(K, Math.round(c + Math.cos(a) * (Rd - 2)), Math.round(hcz + Math.sin(a) * (Rd - 2)), gy, Math.round(x - Math.cos(a) * (R - 2)), Math.round(z - Math.sin(a) * (R - 2)), gy, 1, 'tube');
         i++;
       }
+      // an arcaded colonnade ring round the grand dome, open where the tunnels pass under it
+      const Rc = Rd + 8;
+      ornRingWalk(K, c, hcz, Rc, gy + 9, 1, { bay: 8, archH: 6, gaps: sats.map(o => Math.atan2(o.z - hcz, o.x - c)), gapW: 3 });
+      K.district({ key: 'plot', title: 'Colonnade', kind: 'Arcade', box: [c - Rc - 2, gy, hcz - Rc - 2, c + Rc + 2, gy + 11, hcz + Rc + 2], items: ['An arcaded ring ' + (2 * Rc + 1) + ' blocks across round the grand dome, with a walkway on top'] });
+      // sculpted pillars out on the grounds
+      const keep = sats.concat([{ x: c, z: hcz, R: Rd + 12 }]);
+      for (let k = 0, made = 0; k < 40 && made < Math.round(2 + s * A.m); k++) {
+        const H = Math.round(24 + 14 * s), span = Math.round(H * 0.5) + 4;
+        const x = r.int(span + 6, g.sx - span - 6), z = r.int(span + 6, g.sz - span - 6);
+        if (keep.some(o => Math.hypot(o.x - x, o.z - z) < o.R + span)) continue;
+        const gl = ornGlyph(K, x, groundAt(G, x, z), z, { H, w: 1, frame: 'frame', inlay: 'glassBlock', dir: r.int(0, 3) });
+        keep.push({ x, z, R: span });
+        K.lit(x - span, z - span, x + span, z + span);
+        K.district({ key: 'plot', title: archName(r, ['Sun', 'Signal', 'Halo', 'Lumen'], ['Pillar', 'Sculpture', 'Totem']), kind: 'Sculpture', box: [x - span, gy, z - span, x + span, gl.top, z + span], items: ['A sculpted pillar with lit pods hung from its arms'] });
+        made++;
+      }
       // solar fields
       for (let k = 0; k < Math.round(2 + 2 * s); k++) {
         const at = archPlacer(K, 6);
-        for (const o of sats.concat([{ x: c, z: hcz, R: Rd }])) at.add(o.x - o.R - 3, o.z - o.R - 3, o.x + o.R + 3, o.z + o.R + 3);
+        for (const o of keep) at.add(o.x - o.R - 3, o.z - o.R - 3, o.x + o.R + 3, o.z + o.R + 3);
         const p = at.find(20, 14, 6, 6, g.sx - 6, g.sz - 6, 2);
         if (!p) continue;
         flatten(K, G, p[0], p[1], p[0] + 19, p[1] + 13, gy, K.r('path'));
@@ -2004,7 +2179,7 @@ Object.assign(ARCHETYPES, {
  * result object as the classic generator, so the preview, the guide and the exporters work unchanged.
  * ===================================================================================================== */
 const ARCH_KEYS = Object.keys(ARCHETYPES);
-const ARCH_DEFAULTS = { serpent: [['prismarine', 55], ['dark_prismarine', 25], ['prismarine_bricks', 20]], serpentSpot: 'sea_lantern', serpentCrest: 'dark_prismarine', bark: [['spruce_wood', 70], ['dark_oak_wood', 30]], leaves: [['oak_leaves', 60], ['azalea_leaves', 40]], stem: 'mushroom_stem', cap: 'red_mushroom_block', spot: 'mushroom_stem', padMark: 'polished_andesite', gold: 'gold_block', copper: 'waxed_cut_copper', glow: 'sea_lantern', silo: 'light_gray_concrete', tank: 'white_concrete', pipe: 'waxed_cut_copper', pipe2: 'iron_block' };
+const ARCH_DEFAULTS = { dragon: [['moss_block', 40], ['stripped_spruce_wood', 30], ['spruce_wood', 30]], dragonSpot: 'shroomlight', dragonCrest: 'flowering_azalea_leaves', serpent: [['prismarine', 55], ['dark_prismarine', 25], ['prismarine_bricks', 20]], serpentSpot: 'sea_lantern', serpentCrest: 'dark_prismarine', bark: [['spruce_wood', 70], ['dark_oak_wood', 30]], leaves: [['oak_leaves', 60], ['azalea_leaves', 40]], stem: 'mushroom_stem', cap: 'red_mushroom_block', spot: 'mushroom_stem', padMark: 'polished_andesite', gold: 'gold_block', copper: 'waxed_cut_copper', glow: 'sea_lantern', silo: 'light_gray_concrete', tank: 'white_concrete', pipe: 'waxed_cut_copper', pipe2: 'iron_block' };
 function generateArchetype(opts) {
   const t0 = Date.now();
   const step = typeof opts.onStep === 'function' ? opts.onStep : () => {};
