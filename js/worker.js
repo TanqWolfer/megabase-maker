@@ -1,6 +1,6 @@
 /* Megabase Maker - builds mega bases away from the page, so the page keeps responding while a big base is made */
 'use strict';
-importScripts('util.js', 'blocks.js', 'grid.js', 'formats.js', 'styles.js', 'kit.js', 'terrain.js', 'rooms.js', 'composer.js', 'megabase.js', 'archetypes.js');
+importScripts('util.js', 'blocks.js', 'grid.js', 'formats.js', 'styles.js', 'kit.js', 'terrain.js', 'rooms.js', 'composer.js', 'megabase.js', 'ornate.js', 'archetypes.js');
 
 self.onmessage = e => {
   const msg = e.data || {}, id = msg.id;

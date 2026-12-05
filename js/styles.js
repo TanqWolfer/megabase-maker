@@ -128,9 +128,9 @@ const SETTINGS = {
 // site: footprint of the whole build area; hall: storage hall size (width x length); wings: buildings around it, scaled by
 // `scale` with `extraFloors` more storeys; towers: lookouts; outdoor: farm and garden plots; wall: outer wall height
 const BASE_SIZES = {
-  medium: { label: 'Medium', hint: 'about 50k to 110k blocks', site: 140, hallW: 23, hallL: 37, wings: 5, scale: 1, extraFloors: 0, towers: 1, outdoor: 4, landmarkH: 36, wall: 7, lmR: 4 },
-  large: { label: 'Large', hint: 'about 75k to 300k blocks', site: 196, hallW: 29, hallL: 53, wings: 9, scale: 1.4, extraFloors: 1, towers: 3, outdoor: 6, landmarkH: 50, wall: 9, lmR: 5 },
-  massive: { label: 'Massive', hint: 'about 170k to 1M blocks', site: 288, hallW: 37, hallL: 77, wings: 16, scale: 1.75, extraFloors: 2, towers: 5, outdoor: 9, landmarkH: 66, wall: 11, lmR: 6 },
+  medium: { label: 'Medium', hint: 'about 55k to 170k blocks', site: 140, hallW: 23, hallL: 37, wings: 5, scale: 1, extraFloors: 0, towers: 1, outdoor: 4, landmarkH: 36, wall: 7, lmR: 4 },
+  large: { label: 'Large', hint: 'about 100k to 300k blocks', site: 196, hallW: 29, hallL: 53, wings: 9, scale: 1.4, extraFloors: 1, towers: 3, outdoor: 6, landmarkH: 50, wall: 9, lmR: 5 },
+  massive: { label: 'Massive', hint: 'about 200k to 1M blocks', site: 288, hallW: 37, hallL: 77, wings: 16, scale: 1.75, extraFloors: 2, towers: 5, outdoor: 9, landmarkH: 66, wall: 11, lmR: 6 },
   colossal: { label: 'Colossal', hint: 'about 1M to 3M blocks', site: 288, hallW: 37, hallL: 77, wings: 16, scale: 1.75, extraFloors: 2, towers: 5, outdoor: 9, landmarkH: 66, wall: 11, lmR: 6 },
 };
 

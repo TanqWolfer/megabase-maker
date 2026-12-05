@@ -103,6 +103,8 @@ diamond_ore:7d7d7d emerald_ore:7d7d7d deepslate_iron_ore:515155 deepslate_coal_o
   .split(/\s+/).forEach(tok => { if (!tok) return; const [k, v] = tok.split(':'); BASE_HEX[k] = '#' + v; });
 
 Object.assign(BASE_HEX, { tall_grass: '#6c9c3c', large_fern: '#5a8c36', vine: '#4f7f2a', pointed_dripstone: '#866b5d',
+  tube_coral_block: '#3157d0', brain_coral_block: '#cf5ba0', bubble_coral_block: '#a318a0', fire_coral_block: '#a52530', horn_coral_block: '#d8c23e',
+  tube_coral: '#3157d0', brain_coral: '#cf5ba0', bubble_coral: '#a318a0', fire_coral: '#a52530', horn_coral: '#d8c23e', tube_coral_fan: '#3157d0', brain_coral_fan: '#cf5ba0', bubble_coral_fan: '#a318a0', fire_coral_fan: '#a52530', horn_coral_fan: '#d8c23e', sea_pickle: '#6b7d2c',
   short_grass: '#6c9c3c', grass: '#6c9c3c', seagrass: '#2f7d3c', tall_seagrass: '#2f7d3c', kelp: '#3f8a2f', kelp_plant: '#3f8a2f',
   jungle_sapling: '#3f8a1f', acacia_sapling: '#6a7a22', dark_oak_sapling: '#3f6b1d', cherry_sapling: '#e8a4c4', mangrove_propagule: '#5f8a2f',
   wither_rose: '#2a2a1f', torchflower: '#e8952a' });
@@ -262,7 +264,7 @@ function blockModel(st) {
 const LIGHT_BLOCKS = /^(glowstone|sea_lantern|shroomlight|redstone_lamp|jack_o_lantern|beacon|magma_block|lantern|soul_lantern|torch|wall_torch|soul_torch|soul_wall_torch|end_rod|campfire|soul_campfire|candle|.*_candle)$/;
 const CROSS_PLANTS = /^(sugar_cane|fern|poppy|dandelion|blue_orchid|allium|azure_bluet|red_tulip|orange_tulip|white_tulip|pink_tulip|oxeye_daisy|cornflower|lily_of_the_valley|sweet_berry_bush|dead_bush|red_mushroom|brown_mushroom|crimson_fungus|warped_fungus|crimson_roots|warped_roots|amethyst_cluster|oak_sapling|birch_sapling|spruce_sapling|jungle_sapling|acacia_sapling|dark_oak_sapling|cherry_sapling|mangrove_propagule|wither_rose|torchflower)$/;
 // grass-like plants drawn as crossed blades; short_grass was called grass before Minecraft 1.20.3
-const BLADE_PLANTS = /^(tall_grass|large_fern|short_grass|grass|seagrass|tall_seagrass|kelp|kelp_plant)$/;
+const BLADE_PLANTS = /^(tall_grass|large_fern|short_grass|grass|seagrass|tall_seagrass|kelp|kelp_plant|(tube|brain|bubble|fire|horn)_coral(_fan)?|sea_pickle)$/;
 const CROPS = /^(wheat|carrots|potatoes|beetroots|nether_wart)$/;
 
 function cubeModel(n, layer, extra) {

@@ -192,7 +192,9 @@ function archTower(K, cx, cz, o) {
       else if (winKind === 'full') glass = hy >= 1 && col % 6 !== 0;
       else if (winKind === 'grid') glass = (hy === 2 || hy === 3) && col % 2 === 0;
       else if (winKind === 'slit') glass = hy >= 2 && hy <= 3 && col % 4 === 0;
-      const fin = winKind === 'band' && col % 4 === 0;
+      // tall windows with a pointed head: the top row keeps only the middle column of each bay
+      else if (winKind === 'arch') { const b = col % 4; glass = b !== 0 && hy >= 2 && hy <= fh - 2 && !(hy === fh - 2 && b !== 2); }
+      const fin = (winKind === 'band' || winKind === 'arch') && col % 4 === 0;
       K.set(x, y, z, glass ? K.m(glassM) : fin ? K.m(frameM) : K.m(wallM));
     }
     // ceiling lights
@@ -226,6 +228,8 @@ function archTower(K, cx, cz, o) {
       for (let kk = k - 1; kk <= k + 1; kk++) { const x = cx + d[0] * kk, z = cz + d[2] * kk; if (dist(x - cx, z - cz) > rr - 0.55) { K.set(x, y + 1, z, 'air'); K.set(x, y + 2, z, 'air'); } }
     }
   }
+  // facade relief: plinth, pilasters, ledges, dentils, cornice
+  if (o.dress !== false && typeof ornDress === 'function') ornDress(K, { cx, cz, y0, yT, r0, r1, shape, levels }, { pil: o.pil });
   // furnished rooms: the square inside the walls, clear of the stair
   const notes = [];
   if (o.rooms !== false) levels.forEach((y, i) => {
@@ -239,7 +243,13 @@ function archTower(K, cx, cz, o) {
   let top = yT;
   const rT = Math.max(1, Math.round(r1));
   const cap = o.cap || 'deck';
-  if (cap === 'dome') top = domeRoof(K.ctx, cx, cz, rT, yT + 1, K.m('roof'), o.glassDome ? [1, Math.max(1, rT - 2), K.m(glassM)] : null);
+  if (cap === 'flare') top = ornFlare(K, cx, cz, rT, yT, { h: o.spireH });
+  else if (cap === 'cupola') {
+    const dTop = domeRoof(K.ctx, cx, cz, rT, yT + 1, K.m('roof'), [1, Math.max(1, Math.round(rT * 0.45)), K.m(glassM)]);
+    const lr = Math.max(1, Math.round(rT * 0.25));
+    K.cyl(cx, cz, lr, dTop - 1, dTop + 3, null, { wallFn: (x, y, z) => ((x + z) % 2 ? K.m(glassM) : K.m(frameM)) });
+    top = ornFlare(K, cx, cz, lr, dTop + 3, { h: lr * 3 + 4, band: false });
+  } else if (cap === 'dome') top = domeRoof(K.ctx, cx, cz, rT, yT + 1, K.m('roof'), o.glassDome ? [1, Math.max(1, rT - 2), K.m(glassM)] : null);
   else if (cap === 'spire' || cap === 'cone') {
     const hS = Math.round(rT * (cap === 'spire' ? 3.2 : 1.6));
     K.taper(cx, cz, rT + 0.5, 0, yT + 1, yT + hS, K.r('roof'));
@@ -506,16 +516,16 @@ const ARCHETYPES = {
       { base: 'fantasy', P: { wall: [['purpur_block', 50], ['end_stone_bricks', 50]], roof: 'purpur_block', frame: 'purpur_pillar', light: 'end_rod', glassBlock: 'magenta_stained_glass', glass: 'magenta_stained_glass_pane', trim: 'end_stone_bricks', trimStairs: 'end_stone_brick_stairs', trimSlab: 'end_stone_brick_slab', floor2: 'end_stone_bricks', rail: 'end_stone_brick_wall' } },
     ],
     colossal: { site: 700, k: 20 },
-    sy: s => Math.round(168 + 24 * s),
+    sy: s => Math.round(200 + 40 * s),
     names: [['Cloudreach', 'Skyhaven', 'Aerie', 'Driftholm', 'Windfall', 'Zephyr'], ['Archipelago', 'Isles', 'Reach', 'Heights']],
-    blurb: 'A main island with the storage hall, ringed by floating islands of towers, farms and gardens, linked by sagging rope bridges and waterfalls into the void.',
+    blurb: 'A sky citadel on the main island with the storage hall inside its walls, tiers of towers and flared spires above, ringed by floating islands of towers, farms and gardens, linked by sagging rope bridges and waterfalls into the void.',
     build(K, A) {
       const g = K.g, s = A.s, r = A.rng, Z = A.Z, c = g.sx >> 1;
       const yMain = Math.round(g.sy * 0.42);
-      const rx = Math.ceil(Z.hallW / 2) + 14 + r.int(0, 6), rz = Math.ceil(Z.hallL / 2) + 12 + r.int(0, 6);
+      const rx = Math.ceil(Z.hallW / 2) + 20 + r.int(0, 6), rz = Math.ceil(Z.hallL / 2) + 18 + r.int(0, 6);
       islandMass(K, c, c, rx, rz, yMain, Math.round(22 + 26 * s), { flat: true });
       const hall = archHall(K, c, c - 3, yMain + 1, { key: K.A.roomKey, tower: 'round', title: archName(r, ['Cloudhold', 'Skyvault', 'Windspire', 'Aerie'], ['Stores', 'Storage Hall', 'Treasury']) });
-      hallApron(K, hall, 7, 3, yMain, K.m('plaza'));
+      ornCitadel(K, hall, { title: archName(r, ['Cloudspire', 'Skycrown', 'Zenith', 'Aether', 'Halcyon'], ['Citadel', 'Palace', 'Keep']), shape: r.pick(['round', 'round', 'oct']) });
       // satellites
       const kinds = ['observatory', 'farm', 'mage', 'habitat', 'garden', 'habitat', 'shrine', 'farm', 'mage', 'observatory', 'garden'];
       for (let i = kinds.length - 1; i > 0; i--) { const j = r.int(0, i); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
@@ -1297,14 +1307,15 @@ Object.assign(ARCHETYPES, {
 
   ocean: {
     name: 'Ocean megabase', short: 'Ocean', family: 'ocean', swatch: ['#2e6f9e', '#e8ebe8', '#57c4c4'],
-    blurb: 'A sea platform on piles holding the storage hall, satellite platforms with a lighthouse, habitats, a harbour and a helipad, covered bridges between them, and glass domes on the seabed reached by an elevator tube.',
+    blurb: 'A tiered sea citadel with the storage hall inside its walls, turrets and flared spires, an arcaded ring promenade on piers, serpent statues coiling out of the water, sculpted glowing pillars, palm islets and coral reefs, satellite platforms and glass domes on the seabed.',
     palettes: [
-      { base: 'modern', P: { wall: 'white_concrete', frame: 'prismarine_bricks', trim: 'dark_prismarine', trimStairs: 'dark_prismarine_stairs', trimSlab: 'dark_prismarine_slab', light: 'sea_lantern', glassBlock: 'light_blue_stained_glass', glass: 'light_blue_stained_glass_pane', found: 'prismarine_bricks', roof: 'dark_prismarine', floor2: 'smooth_quartz' } },
-      { base: 'modern', P: { wall: [['prismarine', 60], ['prismarine_bricks', 40]], frame: 'dark_prismarine', trim: 'prismarine_bricks', trimStairs: 'prismarine_brick_stairs', trimSlab: 'prismarine_brick_slab', light: 'sea_lantern', glassBlock: 'cyan_stained_glass', glass: 'cyan_stained_glass_pane', found: 'dark_prismarine', roof: 'dark_prismarine', floor: 'warped_planks', floor2: 'prismarine_bricks', plaza: [['prismarine_bricks', 60], ['dark_prismarine', 40]] } },
-      { base: 'organic', P: { wall: [['spruce_planks', 60], ['stripped_spruce_wood', 40]], frame: 'stripped_dark_oak_log', trim: 'spruce_planks', light: 'sea_lantern', glassBlock: 'glass', glass: 'glass_pane', found: [['stone_bricks', 60], ['mossy_stone_bricks', 40]], roof: 'dark_oak_planks', plaza: [['spruce_planks', 60], ['dark_oak_planks', 40]], floor2: 'spruce_planks' } },
+      { base: 'modern', P: { wall: 'white_concrete', frame: 'prismarine_bricks', trim: 'dark_prismarine', trimStairs: 'dark_prismarine_stairs', trimSlab: 'dark_prismarine_slab', light: 'sea_lantern', glassBlock: 'light_blue_stained_glass', glass: 'light_blue_stained_glass_pane', found: 'prismarine_bricks', accent: 'prismarine', roof: 'dark_prismarine', floor2: 'smooth_quartz' } },
+      { base: 'modern', P: { wall: [['prismarine', 60], ['prismarine_bricks', 40]], accent: 'sea_lantern', frame: 'dark_prismarine', trim: 'prismarine_bricks', trimStairs: 'prismarine_brick_stairs', trimSlab: 'prismarine_brick_slab', light: 'sea_lantern', glassBlock: 'cyan_stained_glass', glass: 'cyan_stained_glass_pane', found: 'dark_prismarine', roof: 'dark_prismarine', floor: 'warped_planks', floor2: 'prismarine_bricks', plaza: [['prismarine_bricks', 60], ['dark_prismarine', 40]] } },
+      { base: 'organic', P: { wall: [['spruce_planks', 60], ['stripped_spruce_wood', 40]], accent: 'stripped_spruce_wood', serpent: [['oxidized_cut_copper', 60], ['weathered_cut_copper', 40]], serpentCrest: 'oxidized_copper', serpentSpot: 'sea_lantern', frame: 'stripped_dark_oak_log', trim: 'spruce_planks', light: 'sea_lantern', glassBlock: 'glass', glass: 'glass_pane', found: [['stone_bricks', 60], ['mossy_stone_bricks', 40]], roof: 'dark_oak_planks', plaza: [['spruce_planks', 60], ['dark_oak_planks', 40]], floor2: 'spruce_planks' } },
+      { base: 'modern', label: 'atlantis', P: { wall: [['smooth_quartz', 55], ['quartz_bricks', 45]], wall2: 'smooth_sandstone', frame: 'quartz_pillar', trim: 'smooth_quartz', trimStairs: 'smooth_quartz_stairs', trimSlab: 'smooth_quartz_slab', accent: 'warped_planks', roof: [['prismarine_bricks', 70], ['dark_prismarine', 30]], roofStairs: 'prismarine_brick_stairs', light: 'sea_lantern', glassBlock: 'light_blue_stained_glass', glass: 'light_blue_stained_glass_pane', found: [['smooth_sandstone', 60], ['cut_sandstone', 40]], plaza: [['prismarine_bricks', 50], ['prismarine', 30], ['dark_prismarine', 20]], floor2: 'smooth_quartz', rail: 'prismarine_wall', hedge: 'azalea_leaves', serpent: [['warped_wart_block', 45], ['prismarine', 35], ['oxidized_cut_copper', 20]], serpentSpot: 'glowstone', serpentCrest: 'dark_prismarine' } },
     ],
     colossal: { site: 740, k: 44 },
-    sy: s => Math.round(118 + 40 * s),
+    sy: s => Math.round(150 + 45 * s),
     names: [['Tidewatch', 'Coralis', 'Deepwater', 'Abyssal', 'Saltmarsh', 'Nautilus', 'Pelagos'], ['Station', 'Platform', 'Harbour', 'Atoll']],
     setting: 'lake',
     build(K, A) {
@@ -1313,24 +1324,61 @@ Object.assign(ARCHETYPES, {
       const G = archGround(K, 'ocean', { sea, depth: 26, base: sea - 26, shelf: (x, z) => 14 * fbm(n1, x / 40, z / 40, 2) - 4 });
       archSeabed(K, G, 0.02);
       const yd = sea + 3;
-      // main platform
-      const hw = (Z.hallW >> 1) + 16, hl = (Z.hallL >> 1) + 14, mz = c - 6;
-      K.box(c - hw, yd - 1, mz - hl, c + hw, yd, mz + hl, K.r('plaza'));
-      archPiles(K, c - hw, mz - hl, c + hw, mz + hl, yd - 1, 6, K.b(baseName(P.found)));
-      for (let x = c - hw; x <= c + hw; x++) for (const z of [mz - hl, mz + hl]) { K.set(x, yd, z, K.m('trim')); K.setIfAir(x, yd + 1, z, K.b(baseName(P.rail))); }
-      for (let z = mz - hl; z <= mz + hl; z++) for (const x of [c - hw, c + hw]) { K.set(x, yd, z, K.m('trim')); K.setIfAir(x, yd + 1, z, K.b(baseName(P.rail))); }
-      const hall = archHall(K, c, mz - 4, yd + 9, { key: 'modern', title: archName(r, ['Tidal', 'Harbour', 'Coral', 'Deep'], ['Stores', 'Warehouse', 'Vault']) });
-      // a stair from the deck up to the hall floor
-      for (let k = 0; k < 9; k++) for (let x = c - 2; x <= c + 2; x++) { K.set(x, yd + 1 + k, hall.door[1] + 9 - k, stairsSt(baseName(P.trimStairs), 'north')); for (let y = yd + 1; y <= yd + k; y++) K.set(x, y, hall.door[1] + 9 - k, K.m('found')); }
-      K.lit(c - hw, mz - hl, c + hw, mz + hl);
+      // islets and coral away from the middle
+      const Rw0 = Math.round(Math.hypot((Z.hallW >> 1) + 12, (Z.hallL >> 1) + 12)) + 18;
+      const islets = ornIslets(K, G, Math.round((3 + 4 * s) * A.kc), (x, z, R) => Math.hypot(x - c, z - c) < Rw0 + R + 26, { maxR: Math.round(10 + 6 * s) });
+      ornReef(K, G, Math.round((10 + 16 * s) * A.kc));
+      // the podium the citadel stands on: stepped rings down into the sea
+      const mz = c - 4, hw = (Z.hallW >> 1) + 12, hl = (Z.hallL >> 1) + 12;
+      const bx0 = Math.round(c - Z.hallW / 2), bz0 = Math.round(mz - Z.hallL / 2), pcx = bx0 + (Z.hallW - 1) / 2, pcz = bz0 + (Z.hallL - 1) / 2;
+      const qq = (x, z, ex) => Math.pow(Math.abs(x - pcx) / (hw + ex), 4) + Math.pow(Math.abs(z - pcz) / (hl + ex), 4);
+      for (let z = Math.floor(pcz - hl - 8); z <= Math.ceil(pcz + hl + 8); z++) for (let x = Math.floor(pcx - hw - 8); x <= Math.ceil(pcx + hw + 8); x++) {
+        let top = -1;
+        if (qq(x, z, 0) <= 1) top = yd - 1; else if (qq(x, z, 3) <= 1) top = yd - 3; else if (qq(x, z, 6) <= 1) top = sea - 2;
+        if (top < 0) continue;
+        for (let y = top; y > 0; y--) { const st = stName(K.get(x, y, z)); if (st !== 'air' && st !== 'water' && !/kelp|seagrass|coral|pickle/.test(st)) break; K.set(x, y, z, y >= top - 1 ? K.m('trim') : K.m('found')); }
+        if (top === yd - 3) { K.set(x, yd - 2, z, K.b(baseName(P.light))); }
+      }
+      const hall = archHall(K, c, mz, yd, { key: 'modern', title: archName(r, ['Tidal', 'Harbour', 'Coral', 'Deep'], ['Stores', 'Vaults', 'Treasury']) });
+      const cit = ornCitadel(K, hall, { title: archName(r, ['Aquila', 'Tidecrown', 'Pearl', 'Sapphire', 'Leviathan', 'Nereid'], ['Citadel', 'Spire', 'Sanctum', 'Palace']) });
+      const Rw = Math.max(cit.rx, cit.rz) + 18 + Math.round(6 * s);
+      // arcaded ring walkway on piers, with bridges in from it to the citadel
+      ornRingWalk(K, cit.cx, cit.cz, Rw, yd, 2, { bay: 9 });
+      K.district({ key: 'plot', title: 'Ring Promenade', kind: 'Walkway', box: [cit.cx - Rw - 3, sea - 6, cit.cz - Rw - 3, cit.cx + Rw + 3, yd + 3, cit.cz + Rw + 3], items: ['An arcaded walkway ' + (2 * Rw + 1) + ' blocks across on piers in the sea'] });
+      for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+        let ex = cit.cx, ez = cit.cz; while (cit.inS(ex + dx, ez + dz)) { ex += dx; ez += dz; }
+        archWalk(K, ex + dx, ez + dz, yd, cit.cx + dx * (Rw - 2), cit.cz + dz * (Rw - 2), yd, 2, 'deck');
+        archPiles(K, Math.min(ex, cit.cx + dx * (Rw - 2)) - 2, Math.min(ez, cit.cz + dz * (Rw - 2)) - 2, Math.max(ex, cit.cx + dx * (Rw - 2)) + 2, Math.max(ez, cit.cz + dz * (Rw - 2)) + 2, yd - 1, 4, K.m('frame'));
+      }
+      // serpent guardians coiled up out of the water between the ring and the citadel
+      const nSer = A.size === 'medium' ? 2 : 4;
+      for (let i = 0; i < nSer; i++) {
+        const a = (i + 0.5) / nSer * Math.PI * 2 + (nSer === 2 ? Math.PI / 4 : 0), dd = Rw + Math.round(10 + 3 * s);
+        const sx = Math.round(cit.cx + Math.cos(a) * dd), sz = Math.round(cit.cz + Math.sin(a) * dd);
+        const sb = Math.max(2, groundAt(G, sx, sz));
+        const ser = ornSerpent(K, sx, sb, sz, { H: Math.round(sea - sb + 26 + 18 * s), R: Math.round(5 + 2 * s), r: 2.2 + 0.9 * s, turns: 1.4, a0: a + Math.PI, look: a + Math.PI * 0.85, body: 'serpent', belly: 'serpentSpot', crest: 'serpentCrest' });
+        K.district({ key: 'plot', title: archName(r, ['Leviathan', 'Tide', 'Deep', 'Storm', 'Coral'], ['Serpent', 'Wyrm', 'Guardian']), kind: 'Statue', box: ser.box, items: ['A serpent statue coiling up out of the sea'] });
+      }
+      // sculpted pillars with hanging pods, out past the ring
+      const nGl = A.size === 'medium' ? 2 : Math.round(2 + 2 * A.kc);
+      for (let i = 0, tries = 0; i < nGl && tries < 60; tries++) {
+        const a = r.next() * Math.PI * 2, dd = Rw + 14 + r.next() * 30 * s, gx2 = Math.round(cit.cx + Math.cos(a) * dd), gz2 = Math.round(cit.cz + Math.sin(a) * dd);
+        if (gx2 < 12 || gz2 < 12 || gx2 > g.sx - 13 || gz2 > g.sz - 13) continue;
+        if (islets.some(m => Math.hypot(m[0] - gx2, m[1] - gz2) < m[2] + 10)) continue;
+        const gb = Math.max(2, groundAt(G, gx2, gz2));
+        const gl = ornGlyph(K, gx2, gb, gz2, { H: Math.round(sea - gb + 34 + 22 * s), w: s > 1 ? 2 : 1, frame: 'serpentCrest', inlay: 'glassBlock', dir: r.int(0, 3) });
+        K.district({ key: 'plot', title: 'Tide Pillar', kind: 'Sculpture', box: [gx2 - 20, gb, gz2 - 20, gx2 + 20, gl.top, gz2 + 20], items: ['A sculpted pillar rising out of the sea with glowing pods hung from its arms'] });
+        i++;
+      }
       // satellites
       const kinds = ['lighthouse', 'habitat', 'harbor', 'farm', 'helipad', 'habitat', 'lab'];
       for (let i = kinds.length - 1; i > 0; i--) { const j = r.int(0, i); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
       kinds.unshift('lighthouse');
       const nS = Math.round((3 + 3.5 * s) * A.m), sats = [];
       for (let i = 0, tries = 0; i < nS && tries < 300 * A.tm; tries++) {
-        const a = r.next() * Math.PI * 2, R = Math.round(11 + 3 * s + r.int(0, 3)), d = Math.max(hw, hl) + R + 14 + r.next() * Math.max(30 * s, g.sx * 0.12 * A.kc);
-        const x = Math.round(c + Math.cos(a) * d), z = Math.round(mz + Math.sin(a) * d);
+        const a = r.next() * Math.PI * 2, R = Math.round(11 + 3 * s + r.int(0, 3)), d = Rw + R + 12 + r.next() * Math.max(30 * s, g.sx * 0.12 * A.kc);
+        const x = Math.round(cit.cx + Math.cos(a) * d), z = Math.round(cit.cz + Math.sin(a) * d);
+        if (islets.some(m => Math.hypot(m[0] - x, m[1] - z) < m[2] + R + 4)) continue;
         if (x - R < 4 || z - R < 4 || x + R > g.sx - 5 || z + R > g.sz - 5) continue;
         if (sats.some(o => Math.hypot(o.x - x, o.z - z) < o.R + R + 8)) continue;
         if (Math.abs(x - c) < hw + R + 3 && Math.abs(z - mz) < hl + R + 3) continue;
@@ -1364,8 +1412,8 @@ Object.assign(ARCHETYPES, {
       }
       // covered bridges from the main platform to each satellite
       for (const o of sats) {
-        const a = Math.atan2(o.z - mz, o.x - c);
-        const sx0 = clamp(Math.round(c + Math.cos(a) * 200), c - hw + 1, c + hw - 1), sz0 = clamp(Math.round(mz + Math.sin(a) * 200), mz - hl + 1, mz + hl - 1);
+        const a = Math.atan2(o.z - cit.cz, o.x - cit.cx);
+        const sx0 = Math.round(cit.cx + Math.cos(a) * (Rw + 2)), sz0 = Math.round(cit.cz + Math.sin(a) * (Rw + 2));
         archWalk(K, sx0, sz0, yd, Math.round(o.x - Math.cos(a) * (o.R - 1)), Math.round(o.z - Math.sin(a) * (o.R - 1)), yd, 1, r.chance(0.5) ? 'covered' : 'deck');
       }
       // seabed domes and an elevator tube
@@ -1452,13 +1500,13 @@ function archRing(K, cx, cz, RR, w, y, h) {
 Object.assign(ARCHETYPES, {
   steampunk: {
     name: 'Steampunk city', short: 'Steampunk', family: 'steam', swatch: ['#9a4a32', '#c87533', '#3a3a3a'],
-    blurb: 'Brick and copper towers bristling with gears, pipes and chimneys around a giant clocktower, catwalks between the rooftops and an airship moored to a mast, with the storage hall as the grand depot.',
+    blurb: 'A brass citadel holding the storage hall behind a moat and gate, crowned with copper spires and turrets, in a town of boiler towers, a clocktower, gears, pipes and an airship moored to its mast.',
     palettes: [
       { base: 'industrial', P: { wall: [['bricks', 75], ['granite', 10], ['polished_granite', 15]], frame: 'waxed_cut_copper', trim: 'polished_blackstone', trimStairs: 'polished_blackstone_stairs', trimSlab: 'polished_blackstone_slab', roof: 'waxed_weathered_cut_copper', roofStairs: 'waxed_weathered_cut_copper_stairs', roofSlab: 'waxed_weathered_cut_copper_slab', glassBlock: 'brown_stained_glass', glass: 'brown_stained_glass_pane', light: 'shroomlight', copper: 'waxed_cut_copper', rail: 'polished_blackstone_wall' } },
       { base: 'industrial', P: { wall: [['dark_oak_planks', 40], ['bricks', 40], ['stripped_dark_oak_log', 20]], frame: 'waxed_exposed_cut_copper', trim: 'dark_oak_planks', trimStairs: 'dark_oak_stairs', trimSlab: 'dark_oak_slab', roof: 'waxed_oxidized_cut_copper', roofStairs: 'waxed_oxidized_cut_copper_stairs', roofSlab: 'waxed_oxidized_cut_copper_slab', glassBlock: 'orange_stained_glass', glass: 'orange_stained_glass_pane', light: 'glowstone', copper: 'waxed_exposed_cut_copper', rail: 'dark_oak_fence' } },
       { base: 'industrial', P: { wall: [['deepslate_bricks', 60], ['polished_deepslate', 25], ['bricks', 15]], frame: 'waxed_cut_copper', trim: 'polished_deepslate', trimStairs: 'polished_deepslate_stairs', trimSlab: 'polished_deepslate_slab', roof: 'waxed_cut_copper', roofStairs: 'waxed_cut_copper_stairs', roofSlab: 'waxed_cut_copper_slab', glassBlock: 'yellow_stained_glass', glass: 'yellow_stained_glass_pane', light: 'shroomlight', copper: 'waxed_cut_copper', rail: 'polished_deepslate_wall' } },
     ],
-    sy: s => Math.round(108 + 78 * s),
+    sy: s => Math.round(140 + 86 * s),
     names: [['Cogsworth', 'Brassmoor', 'Gearhaven', 'Steamhollow', 'Ironvale', 'Cinderport', 'Tickwell'], ['Works', 'Town', 'Borough', 'Foundry']],
     build(K, A) {
       const g = K.g, s = A.s, r = A.rng, Z = A.Z, c = g.sx >> 1, P = K.P;
@@ -1468,12 +1516,12 @@ Object.assign(ARCHETYPES, {
       flatten(K, G, c - H, c - H, c + H, c + H, gy, () => K.m(r.chance(0.7) ? 'path' : 'plaza'));
       const hcz = c - Math.round(Z.hallL * 0.25);
       const hall = archHall(K, c, hcz, gy, { key: 'industrial', title: archName(r, ['Grand', 'Central', 'Union', 'Brass'], ['Depot', 'Stores', 'Exchange']) });
-      hallApron(K, hall, 6, 3, gy, K.m('plaza'));
+      const cit = ornCitadel(K, hall, { title: archName(r, ['Brass', 'Cogsworth', 'Ironclad', 'Gilded', 'Steamcrown'], ['Exchange', 'Citadel', 'Guildhall', 'Palace']), shape: r.pick(['oct', 'round', 'square']), cap: r.pick(['cupola', 'flare']), turrets: r.pick([4, 6]), moat: true });
       const pl = archPlacer(K, 6);
-      pl.add(hall.box[0] - 3, hall.box[2] - 3, hall.box[3] + 3, hall.box[5] + 8);
+      pl.add(Math.floor(cit.cx - cit.rx) - 4, Math.floor(cit.cz - cit.rz) - 4, Math.ceil(cit.cx + cit.rx) + 4, Math.ceil(cit.cz + cit.rz) + 8);
       // the clocktower on the square in front of the depot
       const cr = Math.round(6 + 2 * s), ch = Math.round(54 + 46 * s);
-      const ctx0 = c + r.int(-8, 8), ctz = hall.door[1] + 14 + cr;
+      const ctx0 = c + r.int(-8, 8), ctz = Math.ceil(cit.cz + cit.rz) + 10 + cr;
       pl.add(ctx0 - cr - 2, ctz - cr - 2, ctx0 + cr + 2, ctz + cr + 2);
       const clock = archTower(K, ctx0, ctz, { y0: gy, h: ch, r: cr, shape: 'square', windows: 'grid', cap: 'spire', balc: 4, doors: ['north', 'south'] });
       for (const [dx, dz, ax] of [[cr + 1, 0, 'x'], [-cr - 1, 0, 'x'], [0, cr + 1, 'z'], [0, -cr - 1, 'z']]) archClock(K, ctx0 + dx, clock.yT - cr - 2, ctz + dz, ax, cr - 1);
@@ -1954,7 +2002,7 @@ Object.assign(ARCHETYPES, {
  * result object as the classic generator, so the preview, the guide and the exporters work unchanged.
  * ===================================================================================================== */
 const ARCH_KEYS = Object.keys(ARCHETYPES);
-const ARCH_DEFAULTS = { bark: [['spruce_wood', 70], ['dark_oak_wood', 30]], leaves: [['oak_leaves', 60], ['azalea_leaves', 40]], stem: 'mushroom_stem', cap: 'red_mushroom_block', spot: 'mushroom_stem', padMark: 'polished_andesite', gold: 'gold_block', copper: 'waxed_cut_copper', glow: 'sea_lantern', silo: 'light_gray_concrete', tank: 'white_concrete', pipe: 'waxed_cut_copper', pipe2: 'iron_block' };
+const ARCH_DEFAULTS = { serpent: [['prismarine', 55], ['dark_prismarine', 25], ['prismarine_bricks', 20]], serpentSpot: 'sea_lantern', serpentCrest: 'dark_prismarine', bark: [['spruce_wood', 70], ['dark_oak_wood', 30]], leaves: [['oak_leaves', 60], ['azalea_leaves', 40]], stem: 'mushroom_stem', cap: 'red_mushroom_block', spot: 'mushroom_stem', padMark: 'polished_andesite', gold: 'gold_block', copper: 'waxed_cut_copper', glow: 'sea_lantern', silo: 'light_gray_concrete', tank: 'white_concrete', pipe: 'waxed_cut_copper', pipe2: 'iron_block' };
 function generateArchetype(opts) {
   const t0 = Date.now();
   const step = typeof opts.onStep === 'function' ? opts.onStep : () => {};
