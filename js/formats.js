@@ -330,7 +330,7 @@ function decodeLitematic(root) {
   }
   if (!regs.length) throw new Error('The schematic has no regions with blocks');
   const g = new Grid(maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1);
-  if (g.data.length > 60e6) throw new Error('This schematic is too large to preview in the browser');
+  if (g.data.length > 200e6) throw new Error('This schematic is too large to preview in the browser');
   for (const r of regs) {
     const bits = Math.max(2, 32 - Math.clz32(r.palette.length - 1));
     const mask = bits >= 32 ? 0xffffffff : (2 ** bits) - 1;

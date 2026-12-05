@@ -538,6 +538,8 @@
     $('#styleName').textContent = STYLES[b.style].name; $('#styleBlurb').textContent = STYLES[b.style].blurb;
     for (const el of $$('#settings [data-setting]')) el.setAttribute('aria-checked', String(el.dataset.setting === b.setting));
     $('#settingName').textContent = SETTINGS[b.setting].name; $('#settingBlurb').textContent = SETTINGS[b.setting].blurb;
+    if (!isArch(b) && b.size === 'colossal') b.size = 'massive';
+    $('#size [data-size="colossal"]').hidden = !isArch(b);
     markSeg('#size', 'size', b.size);
     $('#seed').value = b.seed; $('#bname').value = b.name; $('#bname').placeholder = defaultName(b);
     for (const i of $$('#features input')) i.checked = !b.off.includes(i.dataset.feature);

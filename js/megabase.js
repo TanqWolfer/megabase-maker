@@ -853,7 +853,8 @@ function generateMegabase(opts) {
   const styleKey = STYLES[opts.style] ? opts.style : 'fantasy';
   const style = Object.assign({ key: styleKey }, STYLES[styleKey]);
   const setting = SETTINGS[opts.setting] ? opts.setting : 'hills';
-  const sizeKey = BASE_SIZES[opts.size] ? opts.size : 'large';
+  // the classic village tops out at massive; colossal is for the other kinds of base
+  const sizeKey = opts.size === 'colossal' ? 'massive' : BASE_SIZES[opts.size] ? opts.size : 'large';
   const Z = BASE_SIZES[sizeKey];
   const F = Object.assign({}, ...Object.keys(BASE_FEATURES).map(k => ({ [k]: true })), opts.features || {});
   const seed = (opts.seed >>> 0) || 1;

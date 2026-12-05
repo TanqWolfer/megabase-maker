@@ -96,7 +96,8 @@ h1{font:700 clamp(32px,4.2vw,46px)/1.02 "Pixelify Sans",Rubik,sans-serif}
 .card svg{width:42px;height:42px}
 .card:hover{border-color:var(--turf-hi)}
 .card[aria-checked=true]{border-color:var(--turf-hi);box-shadow:inset 0 0 0 2px var(--turf-hi);font-weight:500}
-.seg.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.sizes button[hidden]{display:none}
 .sizes button{display:grid;justify-items:center;align-content:center;padding:5px 4px;line-height:1.15;white-space:normal}
 .sizes small{font:400 12.5px/1.2 Rubik,sans-serif;opacity:.85;white-space:normal}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
