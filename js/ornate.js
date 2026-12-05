@@ -312,9 +312,9 @@ function ornCitadel(K, M, o) {
   }
   // corner towers on the shell
   const corners = [];
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+  for (const [sx, sz] of o.corners === false ? [] : [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const k = Math.pow(0.5, 1 / p), tx = Math.round(cx + sx * rx * k), tz = Math.round(cz + sz * rz * k), tr = Math.max(4, Math.round(Math.min(rx, rz) * 0.2));
-    const t = archTower(K, tx, tz, { y0: Y, h: Math.round(12 + 6 * A.s + r.int(0, 6)), r: tr, shape: 'round', windows: 'arch', cap: o.turretCap || 'flare', fh: 6, doors: [sx > 0 ? 'west' : 'east', sz > 0 ? 'north' : 'south'] });
+    const t = archTower(K, tx, tz, { y0: Y, h: o.cornerH || Math.round(12 + 6 * A.s + r.int(0, 6)), r: tr, shape: o.cornerShape || 'round', windows: o.cornerShape === 'square' ? 'grid' : 'arch', cap: o.turretCap || 'flare', fh: 6, doors: [sx > 0 ? 'west' : 'east', sz > 0 ? 'north' : 'south'] });
     for (let y = yb; y < Y; y++) for (let dz = -tr - 1; dz <= tr + 1; dz++) for (let dx = -tr - 1; dx <= tr + 1; dx++) {
       const d = Math.hypot(dx, dz), xx = tx + dx, zz = tz + dz;
       if (d > tr + 0.45 || inS(xx, zz) && !(d > tr - 0.55)) continue;
@@ -326,7 +326,7 @@ function ornCitadel(K, M, o) {
   // tiers rising from the terrace, each one a dressed round tower with a garden ring on its roof
   const tiers = [];
   let ty = Y, tr = Math.max(7, Math.round(Math.min(rx, rz) * 0.62 + (o.tierBoost || 0)));
-  const nT = o.tiers || (A.size === 'medium' ? 2 : A.size === 'large' ? 3 : 4);
+  const nT = o.tiers !== undefined ? o.tiers : (A.size === 'medium' ? 2 : A.size === 'large' ? 3 : 4);
   const caps = ['flare', 'cupola', 'flare', 'dome'];
   const topCap = o.cap || caps[r.int(0, caps.length - 1)];
   for (let i = 0; i < nT && tr >= 4; i++) {

@@ -1841,9 +1841,10 @@ Object.assign(ARCHETYPES, {
       flatten(K, G, c - H, c - H, c + H, c + H, gy, () => K.m(r.chance(0.6) ? 'road' : 'path'));
       const hx = c - Math.round(H * 0.35), hcz = c - Math.round(Z.hallL * 0.1);
       const hall = archHall(K, hx, hcz, gy, { key: 'industrial', title: archName(r, ['Main', 'Central', 'No. 1'], ['Warehouse', 'Stores', 'Depot']) });
-      hallApron(K, hall, 8, 3, gy, K.m('road'));
+      const cit = ornCitadel(K, hall, { title: archName(r, ['Union', 'Foundry', 'Iron', 'Crown'], ['Exchange', 'Headquarters', 'Works Hall']), tiers: 1, cap: 'deck', turrets: 0, cornerShape: 'square', turretCap: 'antenna', shape: 'square' });
+      hallApron(K, { door: [cit.gate[0], cit.gate[1] + 2] }, 8, 3, gy, K.m('road'));
       const pl = archPlacer(K, 6);
-      pl.add(hall.box[0] - 3, hall.box[2] - 3, hall.box[3] + 3, hall.box[5] + 10);
+      pl.add(Math.floor(cit.cx - cit.rx) - 4, Math.floor(cit.cz - cit.rz) - 4, Math.ceil(cit.cx + cit.rx) + 4, Math.ceil(cit.cz + cit.rz) + 12);
       const feats = [];
       // silo rows
       const rows = Math.round((1 + 1.6 * s) * A.m);
@@ -1944,7 +1945,8 @@ Object.assign(ARCHETYPES, {
       flatten(K, G, c - RR + 10, c - RR + 10, c + RR - 10, c + RR - 10, gy, K.r('plaza'));
       const hcz = c + hubR + 8 + (Z.hallL >> 1);
       const hall = archHall(K, c, hcz, gy, { key: 'modern', title: archName(r, ['Ring', 'Halo', 'Inner'], ['Stores', 'Archive', 'Vault']) });
-      hallApron(K, hall, Math.max(2, Math.round(RR - w / 2 - (hall.door[1] - c) - 4)), 3, gy, K.m('path'));
+      const cit = ornCitadel(K, hall, { title: archName(r, ['Halo', 'Inner', 'Core', 'Lumen'], ['Archive', 'Vault', 'Sanctum']), tiers: 0, turrets: 0, cornerH: Math.max(6, yR - hall.top - 10), turretCap: 'cupola', margin: 10 });
+      hallApron(K, { door: [cit.gate[0], cit.gate[1] - 1] }, Math.max(2, Math.round(RR - w / 2 - (cit.gate[1] - c) - 4)), 3, gy, K.m('path'));
       // the hub
       const hub = archTower(K, c, c, { y0: gy, h: Math.round(64 + 54 * s), r: hubR, shape: r.pick(['round', 'oct']), windows: 'full', cap: r.pick(['antenna', 'spire', 'dome']), fh: 6, balc: 5, doors: ['north', 'east', 'west'] });
       towerDistrict(K, hub, 'Hub Tower', null, ['The centre of the ring, joined to it by spoke tubes']);
