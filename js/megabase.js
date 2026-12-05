@@ -845,6 +845,8 @@ function planSkyBridges(L, wings, max) {
 
 /* ---------- the generator ---------- */
 function generateMegabase(opts) {
+  // the megabase types (floating islands, arcology, world tree...) have their own generators in archetypes.js
+  if (opts.archetype && opts.archetype !== 'settlement' && typeof generateArchetype === 'function') return generateArchetype(opts);
   const t0 = Date.now();
   const step = typeof opts.onStep === 'function' ? opts.onStep : () => {};
   step('Shaping the land');

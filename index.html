@@ -58,6 +58,16 @@
 
   <aside class="panel">
     <div class="pane" id="pane-base" role="tabpanel" aria-labelledby="tab-base">
+      <div class="field genbox">
+        <button type="button" class="btn gen" id="generate">Generate new megabase</button>
+        <p class="hint2">Every press builds a different kind of base from a fresh seed, and the last few kinds are not repeated.</p>
+      </div>
+      <div class="field">
+        <span class="lab" id="typeLab">Megabase type <output id="typeName"></output></span>
+        <div class="cards7" id="types" role="radiogroup" aria-labelledby="typeLab"></div>
+        <p class="blurb" id="typeBlurb"></p>
+      </div>
+      <div id="classicOpts">
       <div class="field">
         <span class="lab" id="conceptLab">Start from a concept</span>
         <div class="concepts" id="concepts" role="radiogroup" aria-labelledby="conceptLab"></div>
@@ -73,6 +83,7 @@
         <div class="cards5" id="settings" role="radiogroup" aria-labelledby="settingLab"></div>
         <p class="blurb" id="settingBlurb"></p>
       </div>
+      </div>
       <div class="field">
         <span class="lab" id="sizeLab">Size</span>
         <div class="seg sizes" id="size" role="radiogroup" aria-labelledby="sizeLab"></div>
@@ -80,7 +91,7 @@
       <div class="two">
         <div class="field">
           <label class="lab" for="seed">Seed</label>
-          <div class="inline"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button type="button" class="btn alt" id="reseed">Shuffle</button></div>
+          <div class="inline"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button type="button" class="btn alt" id="reseed" title="Same type, new seed">New seed</button></div>
         </div>
         <div class="field">
           <label class="lab" for="bname">Name</label>
@@ -240,6 +251,7 @@
 <script src="js/rooms.js"></script>
 <script src="js/composer.js"></script>
 <script src="js/megabase.js"></script>
+<script src="js/archetypes.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/viewer.js"></script>

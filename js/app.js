@@ -11,7 +11,8 @@
   const C0 = CONCEPTS[0];
   const DEFAULTS = {
     tab: 'base', target: 'modern', ground: true,
-    base: { style: C0.style, setting: C0.setting, size: C0.size, seed: C0.seed, name: C0.name, auto: true, off: [] },
+    base: { type: '', style: C0.style, setting: C0.setting, size: C0.size, seed: C0.seed, name: C0.name, auto: true, off: [] },
+    recent: [],
     shape: { shape: 'sphere', radius: 12, height: 24, thickness: 1, hollow: true, block: 'stone_bricks' },
     art: { width: 64, palettes: ['wool', 'concrete'], dither: true, orientation: 'wall' },
   };
@@ -39,6 +40,9 @@
     const b = opts.base, s = opts.shape, a = opts.art;
     if (!HASH[opts.tab]) opts.tab = 'base';
     if (!MC_TARGETS[opts.target]) opts.target = 'modern';
+    // no type yet (a first visit, or a page saved before there were types): start on a random kind of base, not the classic village
+    opts.recent = opts.recent.filter(k => ARCHETYPES[k]).slice(0, RECENT);
+    if (b.type !== 'settlement' && !ARCHETYPES[b.type]) { b.type = pickType(); noteRecent(b.type); b.seed = newSeed(); b.name = ''; b.auto = false; }
     if (!STYLES[b.style]) b.style = C0.style;
     if (!SETTINGS[b.setting]) b.setting = C0.setting;
     if (!BASE_SIZES[b.size]) b.size = C0.size;
@@ -79,7 +83,23 @@
     });
   }
   function shadeHex(hex, f) { const c = hexToRgb(hex); return rgbToHex(c[0] * f, c[1] * f, c[2] * f); }
-  const defaultName = b => STYLES[b.style].short + ' ' + titleCase(SETTINGS[b.setting].name.split(' ').pop()) + ' Megabase';
+  /* ---------- megabase types and the Generate button ---------- */
+  const TYPES = Object.assign({}, ARCHETYPES, { settlement: { name: 'Classic village', short: 'Classic', swatch: ['#46464a', '#2a2a2c', '#c98a3c'], blurb: 'The original generator: a village of halls, wings and towers around the storage hall, in one of five styles and five places to build.' } });
+  const RECENT = 6;
+  const isArch = b => b.type !== 'settlement' && !!ARCHETYPES[b.type];
+  function rand32() {
+    try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; } catch (e) { return Math.floor(Math.random() * 4294967295); }
+  }
+  const newSeed = () => 1 + (rand32() % 999999);
+  // a random type that is not one of the recent ones, and not of the same family as the last one
+  function pickType() {
+    const recent = opts.recent || [], last = ARCHETYPES[recent[0]];
+    let pool = ARCH_KEYS.filter(k => !recent.includes(k) && (!last || ARCHETYPES[k].family !== last.family));
+    if (!pool.length) pool = ARCH_KEYS.filter(k => k !== recent[0]);
+    return pool[rand32() % pool.length];
+  }
+  function noteRecent(k) { if (ARCHETYPES[k]) opts.recent = [k].concat(opts.recent.filter(x => x !== k)).slice(0, RECENT); }
+  const defaultName = b => isArch(b) ? ARCHETYPES[b.type].name : STYLES[b.style].short + ' ' + titleCase(SETTINGS[b.setting].name.split(' ').pop()) + ' Megabase';
   const conceptOf = b => CONCEPTS.find(c => c.style === b.style && c.setting === b.setting && c.size === b.size && c.seed === b.seed) || null;
 
   /* ---------- pictures for the pickers ---------- */
@@ -360,7 +380,7 @@
   function baseOpts() {
     const b = opts.base, features = {};
     for (const k of Object.keys(BASE_FEATURES)) features[k] = !b.off.includes(k);
-    return { style: b.style, setting: b.setting, size: b.size, seed: b.seed, features, name: b.name.trim() || defaultName(b) };
+    return { archetype: isArch(b) ? b.type : 'settlement', style: b.style, setting: b.setting, size: b.size, seed: b.seed, features, name: b.name.trim() || (isArch(b) ? '' : defaultName(b)) };
   }
   function buildShape() {
     const s = opts.shape, r = generateShape(s), g = r.grid;
@@ -468,7 +488,7 @@
       if (tab === 'base') res = await builder.run(baseOpts(), s => { if (inflight.base === my) { steps.base = s; paintBusy(); } });
       else { await frame(); if (inflight[tab] !== my) return; res = tab === 'shape' ? buildShape() : buildArt(); }
       if (inflight[tab] !== my) return;
-      if (tab === 'base') res.name = opts.base.name.trim() || defaultName(opts.base);
+      if (tab === 'base') { res.genName = res.name; res.name = opts.base.name.trim() || (res.archetype ? res.name : defaultName(opts.base)); if (res.archetype) $('#bname').placeholder = res.genName; }
       results[tab] = res; inflight[tab] = 0; paintBusy();
       if (opts.tab === tab || !current) display(res);
     } catch (e) {
@@ -500,6 +520,7 @@
   });
 
   /* ---------- mega base controls ---------- */
+  $('#types').innerHTML = Object.entries(TYPES).map(([k, t]) => '<button type="button" role="radio" class="card" data-type="' + k + '" title="' + esc(t.name) + '">' + isoIcon(t.swatch) + '<span>' + esc(t.short) + '</span></button>').join('');
   $('#concepts').innerHTML = CONCEPTS.map(c => '<button type="button" role="radio" class="concept" data-concept="' + c.key + '">' + conceptArt(c.key) +
     '<span>' + esc(c.name) + '</span><small>' + esc(STYLES[c.style].short + ', ' + SETTING_SHORT[c.setting].toLowerCase()) + '</small></button>').join('');
   $('#styles').innerHTML = Object.entries(STYLES).map(([k, s]) => '<button type="button" role="radio" class="card" data-style="' + k + '">' + isoIcon(s.swatch) + '<span>' + esc(s.short) + '</span></button>').join('');
@@ -507,7 +528,10 @@
   $('#size').innerHTML = Object.entries(BASE_SIZES).map(([k, z]) => '<button type="button" role="radio" data-size="' + k + '">' + esc(z.label) + '<small>' + esc(z.hint) + '</small></button>').join('');
   $('#features').innerHTML = Object.entries(BASE_FEATURES).map(([k, l]) => '<label class="chk"><input type="checkbox" data-feature="' + k + '"><span>' + esc(l) + '</span></label>').join('');
   function syncBase() {
-    const b = opts.base, c = conceptOf(b);
+    const b = opts.base, c = conceptOf(b), T = TYPES[b.type] || TYPES.settlement;
+    for (const el of $$('#types [data-type]')) el.setAttribute('aria-checked', String(el.dataset.type === b.type));
+    $('#typeName').textContent = T.name; $('#typeBlurb').textContent = T.blurb;
+    $('#classicOpts').hidden = isArch(b);
     for (const el of $$('#concepts [data-concept]')) el.setAttribute('aria-checked', String(!!c && el.dataset.concept === c.key));
     $('#conceptBlurb').textContent = c ? c.blurb : 'Your own mix of style, place and size. Pick a concept to go back to one of the designed bases.';
     for (const el of $$('#styles [data-style]')) el.setAttribute('aria-checked', String(el.dataset.style === b.style));
@@ -527,16 +551,29 @@
     Object.assign(opts.base, { style: c.style, setting: c.setting, size: c.size, seed: c.seed, name: c.name, auto: true, off: [] });
     syncBase(); schedule('base', 0);
   });
+  $('#generate').addEventListener('click', () => {
+    const k = pickType();
+    noteRecent(k);
+    Object.assign(opts.base, { type: k, seed: newSeed(), name: '', auto: false });
+    syncBase(); schedule('base', 0);
+  });
+  $('#types').addEventListener('click', e => {
+    const el = e.target.closest('[data-type]');
+    if (!el || el.dataset.type === opts.base.type) return;
+    opts.base.type = el.dataset.type; noteRecent(el.dataset.type);
+    opts.base.name = ''; opts.base.auto = false;
+    syncBase(); schedule('base', 0);
+  });
   $('#styles').addEventListener('click', e => { const el = e.target.closest('[data-style]'); if (el && el.dataset.style !== opts.base.style) { opts.base.style = el.dataset.style; touched(); } });
   $('#settings').addEventListener('click', e => { const el = e.target.closest('[data-setting]'); if (el && el.dataset.setting !== opts.base.setting) { opts.base.setting = el.dataset.setting; touched(); } });
   $('#size').addEventListener('click', e => { const el = e.target.closest('[data-size]'); if (el && el.dataset.size !== opts.base.size) { opts.base.size = el.dataset.size; touched(); } });
   $('#seed').addEventListener('change', e => { opts.base.seed = clamp(Math.round(+e.target.value) || 1, 1, 999999); e.target.value = opts.base.seed; touched(); });
-  $('#reseed').addEventListener('click', () => { opts.base.seed = 1 + Math.floor(Math.random() * 999999); touched(); });
+  $('#reseed').addEventListener('click', () => { opts.base.seed = newSeed(); if (isArch(opts.base)) opts.base.name = ''; touched(); });
   $('#bname').addEventListener('input', e => {
     const b = opts.base;
     b.name = e.target.value.slice(0, 40); b.auto = false; remember();
     const r = results.base;
-    if (r) { r.name = b.name.trim() || defaultName(b); if (r === current) renderSummary(); }
+    if (r) { r.name = b.name.trim() || (r.archetype ? r.genName : defaultName(b)); if (r === current) renderSummary(); }
   });
   $('#features').addEventListener('change', e => {
     const k = e.target.dataset.feature;
@@ -635,6 +672,7 @@
     return out;
   }
   function describe(r) {
+    if (r.kind === 'megabase' && r.archetype) return r.styleName + ' mega base, ' + r.sizeLabel.toLowerCase() + ', seed ' + r.seed + '. Made with Megabase Maker.';
     if (r.kind === 'megabase') return r.styleName + ' mega base, ' + r.settingName.toLowerCase() + ', ' + r.sizeLabel.toLowerCase() + ', seed ' + r.seed + '. Made with Megabase Maker.';
     return r.name + '. Made with Megabase Maker.';
   }
